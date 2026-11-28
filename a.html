@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart EV Charging Locator — Greater Noida | NIET Group G11</title>
+  <!-- Tailwind CSS CDN for modern responsive utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font with clean offline system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            eco: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              500: '#10B981',
+              600: '#059669',
+              700: '#047857',
+            },
+            fast: {
+              50: '#EFF6FF',
+              100: '#DBEAFE',
+              600: '#2563EB',
+              700: '#1D4ED8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base typography & smooth scrolling */
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+    }
+
+    /* Subtle custom scrollbars for station list and modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    /* Hide scrollbar for horizontal chip bar while preserving touch swipe */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* SVG map animations */
+    @keyframes routeFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+    .route-animated {
+      stroke-dasharray: 10 8;
+      animation: routeFlow 1.1s linear infinite;
+    }
+
+    @keyframes pulseBeacon {
+      0% {
+        transform: scale(1);
+        opacity: 0.75;
+      }
+      70% {
+        transform: scale(2.4);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(2.4);
+        opacity: 0;
+      }
+    }
+    .beacon-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseBeacon 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    @keyframes pinSelectPulse {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 0.5;
+      }
+      50% {
+        transform: scale(1.45);
+        opacity: 0.15;
+      }
+    }
+    .pin-selected-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pinSelectPulse 1.6s ease-in-out infinite;
+    }
+
+    /* Map interaction helpers */
+    #gnMapSvg {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .map-pin-group {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+    .map-pin-group:hover .pin-body {
+      filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.28));
+    }
+
+    /* Range slider polish */
+    input[type="range"] {
+      accent-color: #059669;
+    }
+  </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- 1. TOP APPLICATION HEADER                                 -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-sm shrink-0">
+          <!-- EV Lightning Plug SVG Logo -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 2L4 14h7l-1 8 10-12h-7l0-8z"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+              Smart EV Charging Locator
+            </h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+              SDG 11 · Sustainable Cities
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">
+            Greater Noida Local Edition · Offline-First · Zero External APIs
+          </p>
+        </div>
+      </div>
+
+      <!-- Header Utility Action Buttons -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 flex-wrap" aria-label="Primary actions">
+        <button id="btnOpenGuide" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span class="hidden md:inline">Connector Guide</span>
+          <span class="md:hidden">Guide</span>
+        </button>
+
+        <button id="btnOpenCompare" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition relative">
+          <svg class="w-4 h-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Compare</span>
+          <span id="compareCountBadge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold bg-blue-600 text-white">0</span>
+        </button>
+
+        <button id="btnOpenFeedback" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition">
+          <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span class="hidden sm:inline">Pilot Feedback</span>
+          <span class="sm:hidden">Feedback</span>
+        </button>
+
+        <button id="btnOpenProjectInfo" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 transition shadow-sm">
+          <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          <span class="hidden sm:inline">Project Info (G11)</span>
+          <span class="sm:hidden">G11</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. SMART VEHICLE, LOCATION & FILTER CONTROL BAR           -->
+  <!-- ========================================================= -->
+  <section class="bg-white border-b border-slate-200">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 py-3 space-y-2.5">
+      <!-- Primary Controls Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+        <!-- Search Input -->
+        <div class="lg:col-span-3 relative">
+          <label for="searchInput" class="sr-only">Search charging stations</label>
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search Pari Chowk, KP-2, Statiq, CCS2..."
+            class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white transition"
+          />
+          <button id="btnClearSearch" type="button" title="Clear search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Starting Landmark Selector (Local Distance & Route Engine) -->
+        <div class="lg:col-span-3 relative">
+          <label for="startLocationSelect" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5 sm:hidden">Starting Landmark</label>
+          <div class="relative flex items-center">
+            <span class="absolute left-3 text-emerald-600 pointer-events-none" title="Starting Point">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="10" r="3"></circle>
+                <path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 1 0-16 0c0 3 2.7 7 8 11.7z"></path>
+              </svg>
+            </span>
+            <select id="startLocationSelect" aria-label="Starting landmark in Greater Noida" class="w-full pl-9 pr-7 py-2 text-sm font-medium bg-emerald-50/70 border border-emerald-200 text-emerald-950 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 cursor-pointer">
+              <!-- Populated dynamically by JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Vehicle Preset Selector (SCAMPER Rearrange) -->
+        <div class="lg:col-span-3 relative">
+          <div class="relative flex items-center">
+            <span class="absolute left-3 text-blue-600 pointer-events-none" title="Select EV Model">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="11" width="18" height="7" rx="2"></rect>
+                <path d="M5 11l2-5h10l2 5"></path>
+                <circle cx="7.5" cy="18" r="1.5"></circle>
+                <circle cx="16.5" cy="18" r="1.5"></circle>
+              </svg>
+            </span>
+            <select id="vehicleSelect" aria-label="Select your EV model for compatibility matching" class="w-full pl-9 pr-7 py-2 text-sm font-medium bg-slate-50 border border-slate-200 text-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 cursor-pointer">
+              <!-- Populated dynamically by JS -->
+            </select>
+          </div>
+        </div>
+
+        <!-- Connector & Sort Selectors -->
+        <div class="lg:col-span-3 grid grid-cols-2 gap-2">
+          <select id="connectorSelect" aria-label="Filter by connector type" class="w-full px-2.5 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 cursor-pointer">
+            <option value="all">All Connectors</option>
+            <option value="CCS2">CCS2 (DC Fast)</option>
+            <option value="Type 2 AC">Type 2 AC</option>
+            <option value="Bharat DC-001">Bharat DC-001</option>
+            <option value="Ather / 2W Fast">Ather / 2W Fast</option>
+            <option value="15A 3-Pin">15A 3-Pin / Type M</option>
+          </select>
+
+          <select id="sortSelect" aria-label="Sort stations" class="w-full px-2.5 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 cursor-pointer">
+            <option value="nearest">Nearest First</option>
+            <option value="power">Highest Power (kW)</option>
+            <option value="tariff">Lowest Tariff (₹)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Secondary Row: Speed Pills, 24x7 Toggle, Area Chips & Reset -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <!-- Speed Pills + 24x7 Toggle -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div id="speedPills" class="inline-flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+            <button data-speed="all" type="button" class="speed-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">All Speeds</button>
+            <button data-speed="Fast DC" type="button" class="speed-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">⚡ Fast DC</button>
+            <button data-speed="Medium AC" type="button" class="speed-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">🔌 Medium AC</button>
+            <button data-speed="Slow AC" type="button" class="speed-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">🛵 Slow / 2W</button>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none hover:bg-slate-100 transition">
+            <input id="only24x7Toggle" type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500 w-3.5 h-3.5" />
+            <span>24×7 Only</span>
+          </label>
+
+          <button id="btnResetFilters" type="button" class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition">
+            Reset All
+          </button>
+        </div>
+
+        <!-- Mobile View Switcher (Visible below lg) -->
+        <div class="lg:hidden inline-flex items-center bg-slate-900/5 p-1 rounded-xl border border-slate-200">
+          <button id="btnMobileList" type="button" class="px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+            List View
+          </button>
+          <button id="btnMobileMap" type="button" class="px-3 py-1 rounded-lg text-xs font-bold text-slate-600 transition">
+            Map View
+          </button>
+        </div>
+      </div>
+
+      <!-- Area Quick-Chip Strip -->
+      <div id="areaChipStrip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" role="tablist" aria-label="Filter by Greater Noida area">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 3. MAIN SPLIT WORKSPACE (LIST ~42% | SVG MAP ~58%)        -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-3.5 flex flex-col lg:flex-row gap-4 min-h-0">
+
+    <!-- LEFT PANEL: Scrollable Station Directory (~42% on Desktop) -->
+    <section id="listPanel" class="w-full lg:w-[42%] flex flex-col min-h-0 lg:h-[calc(100vh-225px)]">
+      <!-- Transparency Notice & Station Count Bar -->
+      <div class="mb-2.5 space-y-2 shrink-0">
+        <div class="flex items-center justify-between gap-2 px-1">
+          <p class="text-xs sm:text-sm font-semibold text-slate-700">
+            Showing <span id="visibleCount" class="font-extrabold text-emerald-700">18</span> of <span id="totalCount">18</span> Greater Noida stations
+          </p>
+          <span id="activeVehicleTag" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200"></span>
+        </div>
+
+        <!-- Honest Data Transparency Banner (Group G11 Core Principle) -->
+        <div class="flex items-start gap-2 px-3 py-2 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-900 text-[11px] sm:text-xs leading-relaxed">
+          <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <div>
+            <strong class="font-semibold">Offline Local Dataset:</strong> Live charger availability is <em>unconfirmed</em> (no live operator API connected). Tariffs are indicative—confirm on site. Last verified: <strong>Nov 2026</strong>.
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Cards Container -->
+      <div id="stationListContainer" class="flex-1 overflow-y-auto custom-scroll pr-1 space-y-2.5 pb-6">
+        <!-- Station Cards rendered dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Interactive Custom Greater Noida SVG Map (~58% on Desktop) -->
+    <section id="mapPanel" class="hidden lg:flex w-full lg:w-[58%] flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden relative h-[72vh] lg:h-[calc(100vh-225px)]">
+
+      <!-- Map Top Overlay Bar: Legend + Zoom/Pan Controls -->
+      <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+        <!-- Map Legend Pill -->
+        <div class="pointer-events-auto bg-white/95 backdrop-blur border border-slate-200/90 shadow-sm rounded-xl px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-700">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-blue-100"></span>
+            Fast DC (30–60kW)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-emerald-100"></span>
+            Medium AC (7–22kW)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-teal-600 ring-2 ring-teal-100"></span>
+            Slow / 2W (≤3.3kW)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-100"></span>
+            Start Point
+          </span>
+        </div>
+
+        <!-- Zoom & Reset Map Controls -->
+        <div class="pointer-events-auto flex items-center gap-1 bg-white/95 backdrop-blur border border-slate-200/90 shadow-sm rounded-xl p-1">
+          <button id="btnZoomIn" type="button" title="Zoom In" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-base transition">+</button>
+          <span id="zoomLevelText" class="text-[11px] font-bold text-slate-500 px-1 min-w-[40px] text-center">100%</span>
+          <button id="btnZoomOut" type="button" title="Zoom Out" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 font-bold text-base transition">−</button>
+          <div class="w-px h-5 bg-slate-200 mx-0.5"></div>
+          <button id="btnZoomReset" type="button" title="Reset Map View" class="px-2 h-8 rounded-lg text-[11px] font-semibold text-slate-700 hover:bg-slate-100 transition">Reset</button>
+        </div>
+      </div>
+
+      <!-- Hover Tooltip (Positioned via JS inside Map Container) -->
+      <div id="mapTooltip" class="hidden pointer-events-none absolute z-30 max-w-[240px] bg-slate-900/95 text-white rounded-xl px-3 py-2 shadow-xl border border-slate-700/80 text-xs transition-opacity">
+        <!-- Populated dynamically on pin hover -->
+      </div>
+
+      <!-- Interactive SVG Viewport -->
+      <div id="mapViewport" class="w-full h-full bg-[#EEF4F8] cursor-grab active:cursor-grabbing relative overflow-hidden">
+        <svg id="gnMapSvg" viewBox="0 0 900 650" class="w-full h-full block" role="img" aria-label="Interactive offline vector map of Greater Noida EV Charging Stations">
+          <defs>
+            <!-- Subtle topographic grid pattern -->
+            <pattern id="gridPattern" width="45" height="45" patternUnits="userSpaceOnUse">
+              <path d="M 45 0 L 0 0 0 45" fill="none" stroke="#DDE7F0" stroke-width="0.8" />
+            </pattern>
+            <!-- Soft shadow filter for pins & labels -->
+            <filter id="pinShadow" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0F172A" flood-opacity="0.22" />
+            </filter>
+            <!-- Expressway gradient -->
+            <linearGradient id="expyGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F59E0B" />
+              <stop offset="100%" stop-color="#D97706" />
+            </linearGradient>
+          </defs>
+
+          <!-- Pan & Zoom Transform Layer -->
+          <g id="mapTransformGroup">
+            <!-- Base Map Backdrop -->
+            <rect x="-400" y="-400" width="1700" height="1450" fill="#EDF3F8" />
+            <rect x="0" y="0" width="900" height="650" fill="url(#gridPattern)" />
+
+            <!-- Green Belt / Parks Accents (Greater Noida planned greenery) -->
+            <path d="M 40 440 Q 120 490 215 545 L 145 620 L 25 580 Z" fill="#DCFCE7" opacity="0.55" />
+            <path d="M 670 70 Q 790 95 855 170 L 820 245 L 690 160 Z" fill="#DCFCE7" opacity="0.55" />
+            <ellipse cx="475" cy="452" rx="44" ry="44" fill="#BBF7D0" opacity="0.55" />
+
+            <!-- ========================================== -->
+            <!-- GREATER NOIDA SECTOR / ZONE POLYGONS       -->
+            <!-- ========================================== -->
+            <g id="sectorPolygons" font-family="Inter, sans-serif">
+              <!-- Surajpur -->
+              <path d="M 185 55 L 350 55 L 360 150 L 180 155 Z" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.4" rx="12" />
+              <text x="270" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#64748B" letter-spacing="0.06em">SURAJPUR</text>
+
+              <!-- Knowledge Park III (KP-3) -->
+              <path d="M 95 255 L 258 255 L 262 415 L 105 425 Z" fill="#E0F2FE" fill-opacity="0.6" stroke="#93C5FD" stroke-width="1.4" />
+              <text x="178" y="278" text-anchor="middle" font-size="11" font-weight="800" fill="#1E40AF" letter-spacing="0.04em">KNOWLEDGE PARK III</text>
+              <text x="178" y="293" text-anchor="middle" font-size="9.5" font-weight="600" fill="#3B82F6">(KP-3 · Sharda Univ)</text>
+
+              <!-- Knowledge Park II (KP-2) -->
+              <path d="M 272 262 L 415 268 L 410 420 L 274 416 Z" fill="#D1FAE5" fill-opacity="0.55" stroke="#6EE7B7" stroke-width="1.5" />
+              <text x="344" y="283" text-anchor="middle" font-size="11" font-weight="800" fill="#065F46" letter-spacing="0.04em">KNOWLEDGE PARK II</text>
+              <text x="344" y="297" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">(KP-2 · NIET &amp; Expo Mart)</text>
+
+              <!-- Knowledge Park I (KP-1) -->
+              <path d="M 352 426 L 444 415 L 446 472 L 354 475 Z" fill="#CCFBF1" fill-opacity="0.65" stroke="#5EEAD4" stroke-width="1.4" />
+              <text x="398" y="466" text-anchor="middle" font-size="10" font-weight="800" fill="#0F766E">KNOWLEDGE PARK I (KP-1)</text>
+
+              <!-- Gamma I & II -->
+              <path d="M 412 162 L 535 162 L 532 268 L 415 268 Z" fill="#FEF3C7" fill-opacity="0.45" stroke="#FCD34D" stroke-width="1.4" />
+              <text x="474" y="184" text-anchor="middle" font-size="11" font-weight="800" fill="#92400E">GAMMA I &amp; II</text>
+              <text x="474" y="198" text-anchor="middle" font-size="9" font-weight="600" fill="#B45309">(Jagat Farm)</text>
+
+              <!-- Beta I & II -->
+              <path d="M 548 148 L 682 148 L 682 252 L 548 252 Z" fill="#EDE9FE" fill-opacity="0.5" stroke="#C4B5FD" stroke-width="1.4" />
+              <text x="615" y="170" text-anchor="middle" font-size="11" font-weight="800" fill="#5B21B6">BETA I &amp; II</text>
+              <text x="615" y="184" text-anchor="middle" font-size="9" font-weight="600" fill="#7C3AED">(Omaxe CP Mall)</text>
+
+              <!-- Alpha I -->
+              <path d="M 442 292 L 544 292 L 542 398 L 446 398 Z" fill="#E0E7FF" fill-opacity="0.55" stroke="#A5B4FC" stroke-width="1.4" />
+              <text x="494" y="314" text-anchor="middle" font-size="11" font-weight="800" fill="#3730A3">ALPHA I</text>
+
+              <!-- Alpha II -->
+              <path d="M 556 266 L 664 266 L 664 368 L 556 368 Z" fill="#E0E7FF" fill-opacity="0.48" stroke="#A5B4FC" stroke-width="1.4" />
+              <text x="610" y="287" text-anchor="middle" font-size="11" font-weight="800" fill="#3730A3">ALPHA II</text>
+              <text x="610" y="300" text-anchor="middle" font-size="9" font-weight="600" fill="#4F46E5">(Omaxe ITC)</text>
+
+              <!-- Delta III -->
+              <path d="M 684 252 L 826 252 L 826 392 L 684 392 Z" fill="#FCE7F3" fill-opacity="0.45" stroke="#F9A8D4" stroke-width="1.4" />
+              <text x="755" y="276" text-anchor="middle" font-size="11" font-weight="800" fill="#9D174D">DELTA I–III</text>
+
+              <!-- Omega I / Ansal Golf Links 1 -->
+              <path d="M 465 510 L 642 505 L 652 605 L 478 608 Z" fill="#ECFDF5" fill-opacity="0.8" stroke="#6EE7B7" stroke-width="1.4" />
+              <text x="560" y="592" text-anchor="middle" font-size="10.5" font-weight="800" fill="#065F46">OMEGA I · ANSAL GOLF LINKS 1</text>
+
+              <!-- Tugalpur / Pari Chowk West -->
+              <path d="M 358 486 L 456 486 L 460 546 L 358 546 Z" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.2" />
+              <text x="408" y="534" text-anchor="middle" font-size="9.5" font-weight="700" fill="#64748B">TUGALPUR</text>
+            </g>
+
+            <!-- ========================================== -->
+            <!-- MAJOR GREATER NOIDA ROAD NETWORK           -->
+            <!-- ========================================== -->
+            <g id="roadNetwork" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Alpha-Beta-Gamma-Delta Ring Road -->
+              <path d="M 426 276 L 544 276 L 544 152 L 680 152 L 680 390 L 444 398 Z" stroke="#FFFFFF" stroke-width="9" />
+              <path d="M 426 276 L 544 276 L 544 152 L 680 152 L 680 390 L 444 398 Z" stroke="#CBD5E1" stroke-width="5.5" />
+
+              <!-- Knowledge Park Spine Road -->
+              <path d="M 110 345 L 268 345 L 325 220 L 420 276" stroke="#FFFFFF" stroke-width="10" />
+              <path d="M 110 345 L 268 345 L 325 220 L 420 276" stroke="#CBD5E1" stroke-width="6" />
+              <path d="M 268 345 L 268 446 L 475 452" stroke="#FFFFFF" stroke-width="9" />
+              <path d="M 268 345 L 268 446 L 475 452" stroke="#CBD5E1" stroke-width="5.5" />
+
+              <!-- Surajpur - Kasna Road (Major North-South Arterial) -->
+              <path d="M 238 25 L 288 145 L 328 218 L 430 330 L 475 452 L 605 560 L 690 640" stroke="#FFFFFF" stroke-width="12" />
+              <path d="M 238 25 L 288 145 L 328 218 L 430 330 L 475 452 L 605 560 L 690 640" stroke="#94A3B8" stroke-width="7.5" />
+
+              <!-- Noida - Greater Noida Expressway & Yamuna Expressway -->
+              <path d="M 20 155 Q 195 235 335 350 T 475 452 L 545 545 L 598 645" stroke="#FFFFFF" stroke-width="15" />
+              <path d="M 20 155 Q 195 235 335 350 T 475 452 L 545 545 L 598 645" stroke="url(#expyGrad)" stroke-width="9.5" />
+              <path d="M 20 155 Q 195 235 335 350 T 475 452 L 545 545 L 598 645" stroke="#FEF3C7" stroke-width="1.3" stroke-dasharray="9 8" />
+
+              <!-- Pari Chowk to Delta / Surajpur Eastern Link -->
+              <path d="M 475 452 L 650 422 L 855 365" stroke="#FFFFFF" stroke-width="10" />
+              <path d="M 475 452 L 650 422 L 855 365" stroke="#CBD5E1" stroke-width="6" />
+            </g>
+
+            <!-- ========================================== -->
+            <!-- AQUA LINE METRO CORRIDOR                   -->
+            <!-- ========================================== -->
+            <g id="aquaMetro">
+              <path d="M 65 105 L 220 205 L 296 262 L 448 408 L 512 344 L 686 352 L 845 412" fill="none" stroke="#06B6D4" stroke-width="3.2" stroke-dasharray="7 5" opacity="0.9" />
+              <!-- Metro Station Dots & Labels -->
+              <g font-family="Inter, sans-serif" font-size="8.8" font-weight="700" fill="#0E7490">
+                <circle cx="296" cy="262" r="4.5" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2.2" />
+                <text x="292" y="252" text-anchor="end">M · KP-2 Metro</text>
+
+                <circle cx="448" cy="408" r="4.5" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2.2" />
+                <text x="444" y="399" text-anchor="end">M · Pari Chowk Metro</text>
+
+                <circle cx="512" cy="344" r="4.5" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2.2" />
+                <text x="520" y="339" text-anchor="start">M · Alpha 1 Metro</text>
+
+                <circle cx="686" cy="352" r="4.5" fill="#ECFEFF" stroke="#06B6D4" stroke-width="2.2" />
+                <text x="694" y="348" text-anchor="start">M · Delta 1 Metro</text>
+              </g>
+            </g>
+
+            <!-- ========================================== -->
+            <!-- ROAD LABELS & MAJOR ROUNDABOUT LANDMARKS   -->
+            <!-- ========================================== -->
+            <g id="roadLabels" font-family="Inter, sans-serif">
+              <!-- Expressway Label Pill -->
+              <g transform="translate(152, 200) rotate(24)">
+                <rect x="-78" y="-10" width="156" height="19" rx="9" fill="#92400E" opacity="0.92" />
+                <text x="0" y="3" text-anchor="middle" font-size="9" font-weight="700" fill="#FFFBEB">NOIDA–GR. NOIDA EXPY</text>
+              </g>
+
+              <!-- Surajpur-Kasna Road Label -->
+              <g transform="translate(274, 152) rotate(56)">
+                <rect x="-56" y="-9" width="112" height="17" rx="8" fill="#475569" opacity="0.88" />
+                <text x="0" y="3" text-anchor="middle" font-size="8.5" font-weight="700" fill="#F8FAFC">SURAJPUR–KASNA RD</text>
+              </g>
+
+              <!-- Knowledge Park Spine Label -->
+              <g transform="translate(195, 345)">
+                <rect x="-54" y="-8.5" width="108" height="16" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+                <text x="0" y="2.5" text-anchor="middle" font-size="8" font-weight="700" fill="#475569">KP SPINE ROAD</text>
+              </g>
+
+              <!-- Alpha-Beta-Gamma Ring Road Label -->
+              <g transform="translate(612, 152)">
+                <rect x="-66" y="-8.5" width="132" height="16" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+                <text x="0" y="2.5" text-anchor="middle" font-size="8" font-weight="700" fill="#475569">ALPHA–BETA RING ROAD</text>
+              </g>
+
+              <!-- LG Chowk Roundabout -->
+              <circle cx="328" cy="218" r="11" fill="#FFFFFF" stroke="#64748B" stroke-width="3" />
+              <circle cx="328" cy="218" r="5" fill="#10B981" />
+              <text x="344" y="213" font-size="10" font-weight="800" fill="#1E293B">LG Chowk</text>
+
+              <!-- Prominent PARI CHOWK Roundabout Landmark -->
+              <g transform="translate(475, 452)">
+                <circle cx="0" cy="0" r="24" fill="#FFFFFF" stroke="#D97706" stroke-width="4.5" filter="url(#pinShadow)" />
+                <circle cx="0" cy="0" r="14" fill="#10B981" opacity="0.25" />
+                <circle cx="0" cy="0" r="7" fill="#059669" />
+                <rect x="-46" y="-42" width="92" height="18" rx="9" fill="#0F172A" />
+                <text x="0" y="-30" text-anchor="middle" font-size="9.5" font-weight="800" fill="#FFFFFF" letter-spacing="0.04em">PARI CHOWK</text>
+              </g>
+
+              <!-- Key Academic & City Landmarks -->
+              <g font-size="9" font-weight="700" fill="#334155">
+                <!-- NIET Campus Star Badge -->
+                <g transform="translate(310, 344)">
+                  <rect x="-26" y="-11" width="52" height="18" rx="6" fill="#059669" />
+                  <text x="0" y="1" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF">★ NIET</text>
+                </g>
+                <!-- Sharda Univ -->
+                <g transform="translate(178, 315)">
+                  <rect x="-36" y="-9" width="72" height="16" rx="5" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1" />
+                  <text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="700" fill="#1E40AF">Sharda Univ</text>
+                </g>
+                <!-- Expo Mart -->
+                <g transform="translate(366, 366)">
+                  <rect x="-32" y="-9" width="64" height="16" rx="5" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1" />
+                  <text x="0" y="2" text-anchor="middle" font-size="8.2" font-weight="700" fill="#065F46">Expo Mart</text>
+                </g>
+              </g>
+            </g>
+
+            <!-- ========================================== -->
+            <!-- DYNAMIC ROUTE PREVIEW LAYER                -->
+            <!-- ========================================== -->
+            <g id="routeLayer"></g>
+
+            <!-- ========================================== -->
+            <!-- DYNAMIC STARTING LANDMARK BEACON LAYER     -->
+            <!-- ========================================== -->
+            <g id="startMarkerLayer"></g>
+
+            <!-- ========================================== -->
+            <!-- DYNAMIC CHARGING STATION PINS LAYER        -->
+            <!-- ========================================== -->
+            <g id="stationPinsLayer"></g>
+          </g>
+        </svg>
+
+        <!-- Bottom-Left Compass & Offline Badge -->
+        <div class="absolute bottom-3 left-3 z-20 pointer-events-none flex items-center gap-2">
+          <div class="bg-white/90 backdrop-blur border border-slate-200 rounded-xl px-2.5 py-1 text-[10px] font-bold text-slate-600 shadow-sm flex items-center gap-1.5">
+            <span class="text-emerald-600">▲ N</span>
+            <span class="text-slate-300">|</span>
+            <span>Greater Noida Vector Map · Drag to Pan</span>
+          </div>
+        </div>
+
+        <!-- Floating Route Preview Banner (Shown when "Show Route" is active) -->
+        <div id="routeBanner" class="hidden absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-md z-30 bg-slate-900 text-white rounded-2xl p-3.5 shadow-2xl border border-slate-700/80">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+                Local Route Preview
+              </div>
+              <p id="routeBannerTitle" class="text-xs sm:text-sm font-bold text-white truncate mt-0.5"></p>
+              <p id="routeBannerStats" class="text-xs text-slate-300 mt-0.5"></p>
+            </div>
+            <button id="btnClearRoute" type="button" title="Close route preview" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+          <div class="mt-2.5 flex items-center gap-2">
+            <button id="btnRouteOpenDetails" type="button" class="flex-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              Station Details &amp; Estimator
+            </button>
+            <a id="routeExternalMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold border border-slate-700 transition inline-flex items-center gap-1">
+              <span>Google Maps</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- 4. STATION DETAIL DRAWER + CHARGE TIME & COST CALCULATOR  -->
+  <!-- ========================================================= -->
+  <div id="stationDrawerBackdrop" class="hidden fixed inset-0 z-40 bg-slate-900/45 backdrop-blur-[2px] flex justify-end transition-opacity">
+    <aside id="stationDrawer" class="w-full max-w-xl bg-white h-full shadow-2xl flex flex-col overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="drawerStationName">
+      <!-- Drawer Header -->
+      <div class="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3 bg-slate-50/70">
+        <div class="min-w-0">
+          <div id="drawerBadges" class="flex flex-wrap items-center gap-1.5 mb-1.5"></div>
+          <h2 id="drawerStationName" class="text-lg font-extrabold text-slate-900 leading-snug"></h2>
+          <p id="drawerOperatorArea" class="text-xs font-medium text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition shrink-0" aria-label="Close station details">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Drawer Scrollable Body -->
+      <div id="drawerBody" class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Drawer Sticky Action Footer -->
+      <div id="drawerFooter" class="px-5 py-3.5 border-t border-slate-200 bg-white grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 5. SIDE-BY-SIDE STATION COMPARISON MODAL                  -->
+  <!-- ========================================================= -->
+  <div id="compareModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Compare Charging Stations</h2>
+          <p class="text-xs text-slate-500">Compare up to 3 Greater Noida stations side by side on power, indicative tariff, connectors &amp; distance.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnClearCompareAll" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">Clear All</button>
+          <button data-close-modal="compareModal" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 transition" aria-label="Close comparison">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      <div id="compareModalBody" class="flex-1 overflow-auto custom-scroll p-5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 6. CONNECTOR GUIDE MODAL                                  -->
+  <!-- ========================================================= -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">EV Connector &amp; Speed Guide</h2>
+          <p class="text-xs text-slate-500">Plain-English reference for Indian EV chargers used across Greater Noida.</p>
+        </div>
+        <button data-close-modal="guideModal" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 transition" aria-label="Close guide">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto custom-scroll p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- CCS2 -->
+        <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold text-blue-900">CCS2 (Combined Charging System)</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">Fast DC</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">The modern highway &amp; city fast-charging standard in India. Delivers direct current (DC) straight to the battery.</p>
+          <div class="text-[11px] text-slate-700 space-y-1 pt-1 border-t border-blue-100">
+            <div><strong>Typical Power:</strong> 30 kW – 60 kW (10–80% in ~35–55 mins)</div>
+            <div><strong>Common EVs:</strong> Tata Nexon EV, Tiago/Punch EV, MG ZS EV, BYD Atto 3, Hyundai Ioniq 5</div>
+            <div><strong>Best For:</strong> Quick top-ups at malls, Pari Chowk, and highway stops.</div>
+          </div>
+        </div>
+
+        <!-- Type 2 AC -->
+        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold text-emerald-900">Type 2 AC (Mennekes)</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Medium AC</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Universal AC charging connector for electric cars. Uses your vehicle's onboard charger to convert AC to DC safely.</p>
+          <div class="text-[11px] text-slate-700 space-y-1 pt-1 border-t border-emerald-100">
+            <div><strong>Typical Power:</strong> 3.3 kW – 22 kW (usually 7.4 kW onboard limit)</div>
+            <div><strong>Common EVs:</strong> Almost all 4-wheeler EVs in India</div>
+            <div><strong>Best For:</strong> College hours, office parking, mall visits, or overnight charging.</div>
+          </div>
+        </div>
+
+        <!-- Bharat DC-001 -->
+        <div class="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold text-indigo-900">Bharat DC-001 (GB/T)</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-600 text-white">Legacy DC</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Low-voltage Indian public DC charging standard commonly deployed at government &amp; fleet stations.</p>
+          <div class="text-[11px] text-slate-700 space-y-1 pt-1 border-t border-indigo-100">
+            <div><strong>Typical Power:</strong> 15 kW – 30 kW DC</div>
+            <div><strong>Common EVs:</strong> Mahindra eVerito, Tata Tigor EV (fleet/older), XPRES-T EV</div>
+            <div><strong>Best For:</strong> Commercial cabs, campus fleets, and public authority hubs.</div>
+          </div>
+        </div>
+
+        <!-- Ather / 2W Fast -->
+        <div class="p-4 rounded-2xl border border-teal-200 bg-teal-50/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold text-teal-900">Ather / LECCS (2W Fast)</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-600 text-white">2W Fast</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Compact combined AC/DC connector designed specifically for Indian electric scooters and two-wheelers.</p>
+          <div class="text-[11px] text-slate-700 space-y-1 pt-1 border-t border-teal-100">
+            <div><strong>Typical Power:</strong> 1.5 kW – 3.3 kW (~1.5 km range per minute)</div>
+            <div><strong>Common EVs:</strong> Ather 450X / Rizta, Hero Vida V1</div>
+            <div><strong>Best For:</strong> Quick scooter top-ups around LG Chowk, Alpha &amp; student hubs.</div>
+          </div>
+        </div>
+
+        <!-- 15A 3-Pin / Type M -->
+        <div class="sm:col-span-2 p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-extrabold text-slate-900">15A 3-Pin Socket (Type M / Bharat AC-001)</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700 text-white">Slow AC · Universal 2W</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">Standard heavy-duty Indian 3-pin wall socket. Requires carrying your own portable charger brick (supplied with every scooter and car).</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-slate-700 pt-1 border-t border-slate-200">
+            <div><strong>Typical Power:</strong> 2.5 kW – 3.3 kW</div>
+            <div><strong>Common EVs:</strong> Ola S1, TVS iQube, Bajaj Chetak, Ather, e-Rickshaws &amp; Cars (emergency slow charge)</div>
+            <div><strong>Best For:</strong> Student parking near NIET, KP-2, KP-3 &amp; affordable 2W top-ups.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 7. PILOT FEEDBACK & VALIDATION MODAL (APPENDIX A)         -->
+  <!-- ========================================================= -->
+  <div id="feedbackModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Pilot Validation &amp; Feedback</h2>
+          <p class="text-xs text-slate-500">Group G11 Appendix A user validation survey &amp; station issue tracker (stored locally offline).</p>
+        </div>
+        <button data-close-modal="feedbackModal" type="button" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 transition" aria-label="Close feedback modal">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="px-5 pt-3 border-b border-slate-200 flex items-center gap-2 bg-white">
+        <button data-fb-tab="survey" type="button" class="fb-tab px-3 py-2 text-xs sm:text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 transition">
+          User Survey (Appendix A)
+        </button>
+        <button data-fb-tab="report" type="button" class="fb-tab px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+          Report Data Issue
+        </button>
+        <button data-fb-tab="saved" type="button" class="fb-tab px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition inline-flex items-center gap-1.5">
+          <span>Saved Responses</span>
+          <span id="savedResponseBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">0</span>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll p-5">
+        <!-- TAB 1: Appendix A Survey Form -->
+        <form id="pilotSurveyForm" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="fbRespondent" class="block text-xs font-bold text-slate-700 mb-1">Your Name / Role (Optional)</label>
+              <input id="fbRespondent" type="text" placeholder="e.g., Rahul (NIET Student / EV Owner)" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="fbEvModel" class="block text-xs font-bold text-slate-700 mb-1">Vehicle Used (Optional)</label>
+              <input id="fbEvModel" type="text" placeholder="e.g., Nexon EV, Ather 450X, Ola S1" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+          </div>
+
+          <!-- Q1: 1-5 Rating -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-800 mb-2">1. Was it easy to search for a charging station? <span class="text-rose-500">*</span></label>
+            <div id="starRatingGroup" class="flex items-center gap-2">
+              <button type="button" data-star="1" class="star-btn w-10 h-10 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-300 hover:border-amber-400 transition">★</button>
+              <button type="button" data-star="2" class="star-btn w-10 h-10 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-300 hover:border-amber-400 transition">★</button>
+              <button type="button" data-star="3" class="star-btn w-10 h-10 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-300 hover:border-amber-400 transition">★</button>
+              <button type="button" data-star="4" class="star-btn w-10 h-10 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-300 hover:border-amber-400 transition">★</button>
+              <button type="button" data-star="5" class="star-btn w-10 h-10 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-300 hover:border-amber-400 transition">★</button>
+              <span id="starRatingLabel" class="text-xs font-semibold text-slate-500 ml-1">Select 1–5</span>
+            </div>
+          </div>
+
+          <!-- Q2: Yes / No / Partly -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-800 mb-2">2. Could you understand the connector and charging-speed details? <span class="text-rose-500">*</span></label>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="radio" name="fbUnderstand" value="Yes" required class="text-emerald-600" /> Yes
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="radio" name="fbUnderstand" value="Partly" class="text-emerald-600" /> Partly
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="radio" name="fbUnderstand" value="No" class="text-emerald-600" /> No
+              </label>
+            </div>
+          </div>
+
+          <!-- Q3: Open -->
+          <div>
+            <label for="fbMostUseful" class="block text-xs font-bold text-slate-700 mb-1">3. Which information was most useful?</label>
+            <textarea id="fbMostUseful" rows="2" placeholder="e.g., Connector compatibility badge, distance from NIET, charge estimator..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"></textarea>
+          </div>
+
+          <!-- Q4: Open -->
+          <div>
+            <label for="fbMissing" class="block text-xs font-bold text-slate-700 mb-1">4. Was any station information missing or unclear?</label>
+            <textarea id="fbMissing" rows="2" placeholder="e.g., Need parking fee details or entry gate info..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"></textarea>
+          </div>
+
+          <!-- Q5: Yes / No / Maybe -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="block text-xs font-bold text-slate-800 mb-2">5. Would you use this platform when planning an EV trip? <span class="text-rose-500">*</span></label>
+            <div class="flex flex-wrap gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="radio" name="fbWouldUse" value="Yes" required class="text-emerald-600" /> Yes
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="radio" name="fbWouldUse" value="Maybe" class="text-emerald-600" /> Maybe
+              </label>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold cursor-pointer">
+                <input type="radio" name="fbWouldUse" value="No" class="text-emerald-600" /> No
+              </label>
+            </div>
+          </div>
+
+          <!-- Q6: Open -->
+          <div>
+            <label for="fbImproveFirst" class="block text-xs font-bold text-slate-700 mb-1">6. What one feature should be improved first?</label>
+            <textarea id="fbImproveFirst" rows="2" placeholder="e.g., Live slot status via operator tie-up, Hindi support..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+            Save Pilot Feedback Locally
+          </button>
+        </form>
+
+        <!-- TAB 2: Report Station Issue Form -->
+        <form id="reportIssueForm" class="hidden space-y-4">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            Help keep Greater Noida's offline directory accurate. Reported updates are logged locally for Group G11 verification.
+          </div>
+          <div>
+            <label for="issueStationSelect" class="block text-xs font-bold text-slate-700 mb-1">Select Station</label>
+            <select id="issueStationSelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"></select>
+          </div>
+          <div>
+            <label for="issueTypeSelect" class="block text-xs font-bold text-slate-700 mb-1">Issue Category</label>
+            <select id="issueTypeSelect" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+              <option value="Tariff Changed">Indicative Tariff Changed / Confirmed</option>
+              <option value="Connector Info">Connector / Power Rating Update</option>
+              <option value="Operating Hours">Operating Hours Changed</option>
+              <option value="Temporarily Out of Service">Charger Temporarily Out of Service</option>
+              <option value="Location / Access Note">Address / Gate Access Clarification</option>
+            </select>
+          </div>
+          <div>
+            <label for="issueDetails" class="block text-xs font-bold text-slate-700 mb-1">Details Observed on Site <span class="text-rose-500">*</span></label>
+            <textarea id="issueDetails" rows="3" required placeholder="Describe what you noticed at the charging station..." class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm transition">
+            Submit Data Issue Locally
+          </button>
+        </form>
+
+        <!-- TAB 3: Saved Pilot Responses & CSV Export -->
+        <div id="savedResponsesPane" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="text-xs text-slate-700">
+              <div class="font-bold text-slate-900 text-sm">Stored Academic Validation Data</div>
+              <div id="savedSummaryStats" class="text-slate-500 mt-0.5">0 survey responses · 0 issue reports</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnDownloadCsv" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Download Responses (CSV)
+              </button>
+              <button id="btnClearSavedResponses" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
+                Clear All
+              </button>
+            </div>
+          </div>
+          <div id="savedResponsesList" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 8. PROJECT INFO MODAL (NIET GREATER NOIDA · GROUP G11)    -->
+  <!-- ========================================================= -->
+  <div id="projectInfoModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-emerald-400">NIET Greater Noida · An Autonomous Institute</span>
+          <h2 class="text-lg font-extrabold mt-0.5">Smart Electric Vehicle Charging Locator</h2>
+          <p class="text-xs text-slate-300">PBL Final Prototype · Innovation &amp; Entrepreneurship (DMB0101) · Group G11</p>
+        </div>
+        <button data-close-modal="projectInfoModal" type="button" class="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition" aria-label="Close project info">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll p-5 space-y-5">
+        <!-- Course & SDG Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+            <div class="font-bold text-slate-900 text-sm">Academic Details</div>
+            <div><span class="text-slate-500">Program:</span> <strong>B.Tech CS (I Semester)</strong></div>
+            <div><span class="text-slate-500">Course:</span> <strong>Innovation &amp; Entrepreneurship (DMB0101)</strong></div>
+            <div><span class="text-slate-500">Faculty Mentor:</span> <strong>Mrs. Annu Sharma</strong></div>
+            <div><span class="text-slate-500">Pilot Scope:</span> <strong>Greater Noida (18 Local Stations)</strong></div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5">
+            <div class="flex items-center gap-2 font-bold text-amber-900 text-sm">
+              <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs font-extrabold">11</span>
+              SDG 11: Sustainable Cities &amp; Communities
+            </div>
+            <p class="text-amber-900/90 leading-relaxed">
+              Accessible, transparent EV charging information reduces range anxiety, saves commute time across Pari Chowk &amp; Knowledge Parks, and encourages cleaner urban mobility for students and residents.
+            </p>
+          </div>
+        </div>
+
+        <!-- Group G11 Team Members -->
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900 mb-2.5">Team Members — Group G11</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex items-center justify-between">
+                <strong class="text-slate-900 text-sm">Tushar Gupta</strong>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">0261CS264</span>
+              </div>
+              <p class="text-slate-600 mt-1">Team coordination, problem definition, EV charging needs research, report compilation &amp; final presentation.</p>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex items-center justify-between">
+                <strong class="text-slate-900 text-sm">Tannu Agrahari</strong>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">0261CS130</span>
+              </div>
+              <p class="text-slate-600 mt-1">User research, customer needs analysis, user journey mapping &amp; Appendix A validation feedback design.</p>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex items-center justify-between">
+                <strong class="text-slate-900 text-sm">Uditya Raj Maurya</strong>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">0261CS054</span>
+              </div>
+              <p class="text-slate-600 mt-1">MVP &amp; feature planning, station search, interactive Greater Noida map view &amp; filter logic.</p>
+            </div>
+
+            <div class="p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex items-center justify-between">
+                <strong class="text-slate-900 text-sm">Tushar Mishra</strong>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">0261CS067</span>
+              </div>
+              <p class="text-slate-600 mt-1">Technical research on charger types, connector compatibility, charging cost estimates &amp; test plan.</p>
+            </div>
+
+            <div class="sm:col-span-2 p-3 rounded-xl border border-slate-200 bg-white">
+              <div class="flex items-center justify-between">
+                <strong class="text-slate-900 text-sm">Tanya Rajput</strong>
+                <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">0261CS261</span>
+              </div>
+              <p class="text-slate-600 mt-1">Business Model Canvas, SWOT/PESTLE &amp; sustainability analysis, UI design &amp; future roadmap planning.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Honest Prototype Architecture Note -->
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 leading-relaxed">
+          <strong class="font-bold">Zero-API Offline Architecture &amp; Honest Data Policy:</strong>
+          Following our G11 MVP report, this prototype runs 100% locally in the browser using a manually compiled Greater Noida dataset, custom vector SVG map, and Haversine distance calculations. We intentionally label live charger status as <em>Unconfirmed</em> rather than simulating fake real-time slot occupancy.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 9. TOAST NOTIFICATION CONTAINER (NO alert()/confirm())    -->
+  <!-- ========================================================= -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- ========================================================= -->
+  <!-- 10. COMPLETE STANDALONE APPLICATION SCRIPT (ZERO APIs)    -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         SECTION A: HARDCODED GREATER NOIDA DATASET (18 LOCAL STATIONS)
+         Includes every field from Appendix B of Group G11's Final Report.
+         ===================================================================== */
+      const STATIONS = [
+        // --- PARI CHOWK ---
+        {
+          id: 'st-01',
+          name: 'Statiq – Savoy Suites / Ascot Pari Chowk',
+          operator: 'Statiq',
+          area: 'Pari Chowk',
+          areaGroup: 'Pari Chowk',
+          address: 'Ansal Plaza, Pari Chowk, Noida–Greater Noida Expressway, Greater Noida, UP 201310',
+          lat: 28.4628,
+          lng: 77.5132,
+          mapX: 496,
+          mapY: 484,
+          connectors: ['CCS2', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 4,
+          powerKw: 60,
+          powerLabel: '60 kW DC / 7.4 kW AC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 18,
+          tariffNote: '₹18/kWh indicative (operator tariff may vary)',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Parking', 'Hotel Cafe', 'Washroom', 'Security'],
+          source: 'Operator Listing & Local Survey (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-02',
+          name: 'Jio-bp pulse – Tugalpur Near Pari Chowk',
+          operator: 'Jio-bp pulse',
+          area: 'Pari Chowk',
+          areaGroup: 'Pari Chowk',
+          address: 'Tugalpur Village, Amit Nagar, Near Pari Chowk, Greater Noida, UP 201310',
+          lat: 28.4605,
+          lng: 77.5062,
+          mapX: 424,
+          mapY: 496,
+          connectors: ['CCS2'],
+          vehicleTypes: ['4W'],
+          slots: 2,
+          powerKw: 60,
+          powerLabel: '60 kW Fast DC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 19,
+          tariffNote: '₹19/kWh indicative (operator tariff may vary)',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['CCTV', 'Parking', 'Waiting Area'],
+          source: 'Operator Listing & Local Survey (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-03',
+          name: 'Reliable Charge EV Hub – Pari Chowk',
+          operator: 'Reliable Charge',
+          area: 'Pari Chowk',
+          areaGroup: 'Pari Chowk',
+          address: 'Near Pari Chowk, Gurjinder Vihar, Greater Noida, UP 201310',
+          lat: 28.4662,
+          lng: 77.5162,
+          mapX: 528,
+          mapY: 446,
+          connectors: ['Type 2 AC', '15A 3-Pin'],
+          vehicleTypes: ['4W', '2W'],
+          slots: 3,
+          powerKw: 7.4,
+          powerLabel: '7.4 kW AC / 15A Socket',
+          speedCategory: 'Medium AC',
+          tariffInrPerKwh: 14,
+          tariffNote: '₹14/kWh indicative',
+          hours: '6:00 AM – 11:00 PM',
+          is24x7: false,
+          facilities: ['Parking', 'Drinking Water'],
+          source: 'Local Pilot Directory (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- KNOWLEDGE PARK I (KP-1) ---
+        {
+          id: 'st-04',
+          name: 'Tata Power EZ Charge – NIMT Campus',
+          operator: 'Tata Power EZ Charge',
+          area: 'Knowledge Park I',
+          areaGroup: 'KP-1',
+          address: 'Plot No. 41, Opposite Pari Chowk Metro Station, Knowledge Park I, Greater Noida, UP 201310',
+          lat: 28.4671,
+          lng: 77.5048,
+          mapX: 416,
+          mapY: 422,
+          connectors: ['CCS2', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 3,
+          powerKw: 30,
+          powerLabel: '30 kW DC / 7.4 kW AC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 17,
+          tariffNote: '₹17/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Campus Parking', 'Security', 'Metro Access'],
+          source: 'Operator Listing & Field Check (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-05',
+          name: 'SSPL Charging Hub – Knowledge Park I',
+          operator: 'SSPL Charge',
+          area: 'Knowledge Park I',
+          areaGroup: 'KP-1',
+          address: 'Knowledge Park I Main Road, Near Institutional Spine, Greater Noida, UP 201310',
+          lat: 28.4648,
+          lng: 77.5005,
+          mapX: 376,
+          mapY: 446,
+          connectors: ['CCS2', '15A 3-Pin'],
+          vehicleTypes: ['4W', '2W'],
+          slots: 4,
+          powerKw: 30,
+          powerLabel: '30 kW DC / 3.3 kW AC Plug',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 16,
+          tariffNote: '₹16/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Open Parking', '2W & 4W Friendly'],
+          source: 'Local Pilot Directory (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- KNOWLEDGE PARK II (KP-2) ---
+        {
+          id: 'st-06',
+          name: 'Tata Power – India Exposition Mart',
+          operator: 'Tata Power EZ Charge',
+          area: 'Knowledge Park II',
+          areaGroup: 'KP-2',
+          address: 'Plot No. 23-25 & 27-29, India Exposition Mart, Knowledge Park II, Greater Noida, UP 201306',
+          lat: 28.4622,
+          lng: 77.4982,
+          mapX: 374,
+          mapY: 392,
+          connectors: ['Bharat DC-001', 'CCS2'],
+          vehicleTypes: ['4W'],
+          slots: 2,
+          powerKw: 30,
+          powerLabel: '30 kW DC (CCS2 & DC-001)',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 17.5,
+          tariffNote: '₹17.5/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Visitor Parking', 'Security', 'Food Court Nearby'],
+          source: 'Operator Listing & Field Check (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-07',
+          name: 'Knowledge Park II – NIET Institutional Point',
+          operator: 'Institutional / Local Host',
+          area: 'Knowledge Park II',
+          areaGroup: 'KP-2',
+          address: 'Plot 19, Near NIET Campus, Knowledge Park II, Greater Noida, UP 201306',
+          lat: 28.4631,
+          lng: 77.4908,
+          mapX: 334,
+          mapY: 326,
+          connectors: ['15A 3-Pin'],
+          vehicleTypes: ['2W', '4W'],
+          slots: 2,
+          powerKw: 2.5,
+          powerLabel: '2.5 kW Slow AC (Type M / 15A)',
+          speedCategory: 'Slow AC',
+          tariffInrPerKwh: null,
+          tariffNote: 'Not Published — Confirm on Site',
+          hours: '8:00 AM – 8:00 PM',
+          is24x7: false,
+          facilities: ['Campus Vicinity', '2W Friendly'],
+          source: 'NIET Campus Field Verification (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-08',
+          name: 'Bolt.Earth – KP-2 Student Hub',
+          operator: 'Bolt.Earth',
+          area: 'Knowledge Park II',
+          areaGroup: 'KP-2',
+          address: 'Near Knowledge Park II Metro & GL Bajaj Road, Knowledge Park II, Greater Noida, UP 201306',
+          lat: 28.4694,
+          lng: 77.4895,
+          mapX: 306,
+          mapY: 284,
+          connectors: ['15A 3-Pin', 'Type 2 AC'],
+          vehicleTypes: ['2W', '4W'],
+          slots: 4,
+          powerKw: 3.3,
+          powerLabel: '3.3 kW Slow AC / 15A Socket',
+          speedCategory: 'Slow AC',
+          tariffInrPerKwh: 12,
+          tariffNote: '₹12/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['2W/3W & Car Slow Charge', 'Shops Nearby', 'Metro Access'],
+          source: 'Operator Listing & Student Check (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- KNOWLEDGE PARK III (KP-3) ---
+        {
+          id: 'st-09',
+          name: 'Kazam / Institutional EV Point – Knowledge Park III',
+          operator: 'Kazam EV',
+          area: 'Knowledge Park III',
+          areaGroup: 'KP-3',
+          address: 'Near Sharda University Gate 2, Knowledge Park III, Greater Noida, UP 201310',
+          lat: 28.4728,
+          lng: 77.4822,
+          mapX: 222,
+          mapY: 318,
+          connectors: ['Type 2 AC', '15A 3-Pin'],
+          vehicleTypes: ['4W', '2W'],
+          slots: 3,
+          powerKw: 7.4,
+          powerLabel: '7.4 kW AC / 15A Socket',
+          speedCategory: 'Medium AC',
+          tariffInrPerKwh: 13,
+          tariffNote: '₹13/kWh indicative',
+          hours: '7:00 AM – 10:00 PM',
+          is24x7: false,
+          facilities: ['Cafe Nearby', '2W & 4W Parking'],
+          source: 'Local Pilot Directory (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-10',
+          name: 'Statiq AC Wallbox – Knowledge Park III Tech Corridor',
+          operator: 'Statiq',
+          area: 'Knowledge Park III',
+          areaGroup: 'KP-3',
+          address: 'Plot 32, Knowledge Park III Tech Corridor, Greater Noida, UP 201310',
+          lat: 28.4682,
+          lng: 77.4765,
+          mapX: 156,
+          mapY: 382,
+          connectors: ['Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 2,
+          powerKw: 11,
+          powerLabel: '11 kW Type 2 AC Wallbox',
+          speedCategory: 'Medium AC',
+          tariffInrPerKwh: 15,
+          tariffNote: '₹15/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Covered Parking', 'Security'],
+          source: 'Operator Listing (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- ALPHA I & ALPHA II ---
+        {
+          id: 'st-11',
+          name: 'Jio-bp pulse – Omaxe India Trade Centre',
+          operator: 'Jio-bp pulse',
+          area: 'Alpha II',
+          areaGroup: 'Alpha I & II',
+          address: 'Block I, Commercial Belt, Omaxe India Trade Centre, Sector Alpha II, Greater Noida, UP 201308',
+          lat: 28.4818,
+          lng: 77.5210,
+          mapX: 604,
+          mapY: 326,
+          connectors: ['CCS2', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 2,
+          powerKw: 60,
+          powerLabel: '60 kW DC / 7.4 kW AC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 19,
+          tariffNote: '₹19/kWh indicative',
+          hours: '8:00 AM – 11:00 PM',
+          is24x7: false,
+          facilities: ['Mall Parking', 'Restrooms', 'Cafes'],
+          source: 'Operator Listing & Local Survey (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-12',
+          name: 'Statiq – Alpha I Commercial Belt',
+          operator: 'Statiq',
+          area: 'Alpha I',
+          areaGroup: 'Alpha I & II',
+          address: 'Near Alpha 1 Metro Station, Commercial Belt, Sector Alpha I, Greater Noida, UP 201310',
+          lat: 28.4772,
+          lng: 77.5118,
+          mapX: 486,
+          mapY: 358,
+          connectors: ['Type 2 AC', 'CCS2'],
+          vehicleTypes: ['4W'],
+          slots: 3,
+          powerKw: 22,
+          powerLabel: '22 kW AC / DC Combo',
+          speedCategory: 'Medium AC',
+          tariffInrPerKwh: 16,
+          tariffNote: '₹16/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Market Access', 'Metro Nearby', 'Parking'],
+          source: 'Operator Listing (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- BETA II ---
+        {
+          id: 'st-13',
+          name: 'Jio-bp pulse – Omaxe Connaught Place Mall',
+          operator: 'Jio-bp pulse',
+          area: 'Beta II',
+          areaGroup: 'Beta II',
+          address: 'Omaxe Connaught Place Mall, Block H, Sector Beta II, Greater Noida, UP 201308',
+          lat: 28.4912,
+          lng: 77.5218,
+          mapX: 616,
+          mapY: 214,
+          connectors: ['CCS2', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 4,
+          powerKw: 60,
+          powerLabel: '60 kW DC / 7.4 kW AC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 19,
+          tariffNote: '₹19/kWh indicative',
+          hours: '9:00 AM – 11:00 PM',
+          is24x7: false,
+          facilities: ['Mall Parking', 'Food Court', 'Restrooms', 'Cinema'],
+          source: 'Operator Listing & Local Survey (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- GAMMA II ---
+        {
+          id: 'st-14',
+          name: 'Jio-bp pulse – Gamma II Station',
+          operator: 'Jio-bp pulse',
+          area: 'Gamma II',
+          areaGroup: 'Gamma II',
+          address: 'Sector Gamma II, Near Jagat Farm Link Road, Greater Noida, UP 201310',
+          lat: 28.4870,
+          lng: 77.5065,
+          mapX: 472,
+          mapY: 226,
+          connectors: ['CCS2', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 2,
+          powerKw: 30,
+          powerLabel: '30 kW DC / 7.4 kW AC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 18,
+          tariffNote: '₹18/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Market Nearby', 'Parking'],
+          source: 'Operator Listing (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- LG CHOWK & OMEGA I (ANSAL GOLF LINKS 1) ---
+        {
+          id: 'st-15',
+          name: 'Ather Grid – LG Chowk & Hotel Expo Inn',
+          operator: 'Ather Grid',
+          area: 'LG Chowk',
+          areaGroup: 'LG Chowk & Omega',
+          address: 'LG Chowk Corridor / Hotel Expo Inn Link, Greater Noida, UP 201310',
+          lat: 28.4848,
+          lng: 77.4952,
+          mapX: 356,
+          mapY: 226,
+          connectors: ['Ather / 2W Fast', '15A 3-Pin'],
+          vehicleTypes: ['2W'],
+          slots: 3,
+          powerKw: 3.3,
+          powerLabel: '3.3 kW Ather Fast / 15A',
+          speedCategory: 'Slow AC',
+          tariffInrPerKwh: 10,
+          tariffNote: '₹10/kWh indicative (2W fast)',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['2-Wheeler Dedicated', 'Parking'],
+          source: 'Operator Listing & Local Survey (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-16',
+          name: 'Terra Charge – Mansavi Supercharge Point',
+          operator: 'Terra Charge',
+          area: 'Omega I (Ansal Golf Links)',
+          areaGroup: 'LG Chowk & Omega',
+          address: 'A-14, Block B, Ansal Golf Links 1, Sector Omega I, Greater Noida, UP 201315',
+          lat: 28.4562,
+          lng: 77.5174,
+          mapX: 562,
+          mapY: 546,
+          connectors: ['CCS2', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 4,
+          powerKw: 60,
+          powerLabel: '60 kW DC / 7.4 kW AC',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 17,
+          tariffNote: '₹17/kWh indicative',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Security', 'Dedicated EV Bays', 'Waiting Area'],
+          source: 'Operator Listing (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+
+        // --- DELTA III & SURAJPUR ---
+        {
+          id: 'st-17',
+          name: 'Greater Noida Authority EV Station – Delta III',
+          operator: 'GNIDA Public EV Hub',
+          area: 'Delta III',
+          areaGroup: 'Delta III & Surajpur',
+          address: 'Block M, Sector Delta III, Greater Noida, UP 201310',
+          lat: 28.4810,
+          lng: 77.5390,
+          mapX: 752,
+          mapY: 322,
+          connectors: ['Bharat DC-001', 'Type 2 AC'],
+          vehicleTypes: ['4W'],
+          slots: 3,
+          powerKw: 15,
+          powerLabel: '15 kW Bharat DC-001 / AC',
+          speedCategory: 'Medium AC',
+          tariffInrPerKwh: 14,
+          tariffNote: '₹14/kWh indicative (Authority tariff)',
+          hours: '24×7 Open',
+          is24x7: true,
+          facilities: ['Public Parking', 'Authority Hub'],
+          source: 'GNIDA / BEE Public Directory (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        },
+        {
+          id: 'st-18',
+          name: 'Tata Motors / Sagar Motors EV Point – Surajpur',
+          operator: 'Tata Power / Sagar Motors',
+          area: 'Surajpur',
+          areaGroup: 'Delta III & Surajpur',
+          address: 'Surajpur–Kasna Road, Near Surajpur Chowk, Greater Noida, UP 201306',
+          lat: 28.5155,
+          lng: 77.4882,
+          mapX: 268,
+          mapY: 108,
+          connectors: ['CCS2'],
+          vehicleTypes: ['4W'],
+          slots: 2,
+          powerKw: 50,
+          powerLabel: '50 kW Fast DC (CCS2)',
+          speedCategory: 'Fast DC',
+          tariffInrPerKwh: 18,
+          tariffNote: '₹18/kWh indicative',
+          hours: '9:00 AM – 8:00 PM',
+          is24x7: false,
+          facilities: ['Dealership Lounge', 'Washroom', 'Service Support'],
+          source: 'Dealership Listing & Local Check (G11)',
+          lastVerified: 'Nov 2026',
+          availabilityStatus: 'Unconfirmed (No Live Operator API)'
+        }
+      ];
+
+      /* =====================================================================
+         SECTION B: STARTING LANDMARKS IN GREATER NOIDA (LOCAL ROUTING)
+         ===================================================================== */
+      const LANDMARKS = [
+        { id: 'niet', label: 'Start: NIET Campus (KP-2)', shortLabel: 'NIET Campus (KP-2)', lat: 28.4631, lng: 77.4902, mapX: 310, mapY: 344 },
+        { id: 'parichowk', label: 'Start: Pari Chowk', shortLabel: 'Pari Chowk', lat: 28.4652, lng: 77.5112, mapX: 475, mapY: 452 },
+        { id: 'kp1', label: 'Start: Knowledge Park I', shortLabel: 'Knowledge Park I', lat: 28.4660, lng: 77.5030, mapX: 398, mapY: 438 },
+        { id: 'kp3', label: 'Start: Knowledge Park III (Sharda)', shortLabel: 'KP-3 (Sharda Univ)', lat: 28.4728, lng: 77.4818, mapX: 186, mapY: 322 },
+        { id: 'alpha1', label: 'Start: Alpha 1 Metro', shortLabel: 'Alpha 1 Metro', lat: 28.4775, lng: 77.5130, mapX: 512, mapY: 344 },
+        { id: 'omaxecp', label: 'Start: Omaxe CP Mall (Beta 2)', shortLabel: 'Omaxe CP Mall (Beta 2)', lat: 28.4910, lng: 77.5210, mapX: 602, mapY: 205 },
+        { id: 'lgchowk', label: 'Start: LG Chowk', shortLabel: 'LG Chowk', lat: 28.4865, lng: 77.4945, mapX: 328, mapY: 218 },
+        { id: 'gamma2', label: 'Start: Gamma 2 / Jagat Farm', shortLabel: 'Gamma 2 / Jagat Farm', lat: 28.4860, lng: 77.5055, mapX: 462, mapY: 210 }
+      ];
+
+      /* =====================================================================
+         SECTION C: VEHICLE PRESETS (SCAMPER REARRANGE)
+         ===================================================================== */
+      const VEHICLE_PRESETS = [
+        { id: 'all', label: 'All EVs (Any Connector)', shortLabel: 'All EVs', connectors: [], defaultBattery: 40.5 },
+        { id: 'nexon', label: 'Tata Nexon EV (CCS2 / Type 2)', shortLabel: 'Tata Nexon EV', connectors: ['CCS2', 'Type 2 AC'], defaultBattery: 40.5 },
+        { id: 'tiago', label: 'Tata Tiago / Punch EV (CCS2 / Type 2 / 15A)', shortLabel: 'Tiago / Punch EV', connectors: ['CCS2', 'Type 2 AC', '15A 3-Pin'], defaultBattery: 24 },
+        { id: 'mgzs', label: 'MG ZS EV / BYD (CCS2 / Type 2)', shortLabel: 'MG ZS EV / BYD', connectors: ['CCS2', 'Type 2 AC'], defaultBattery: 50.3 },
+        { id: 'everito', label: 'Mahindra eVerito / Fleet (DC-001 / Type 2)', shortLabel: 'eVerito / Fleet', connectors: ['Bharat DC-001', 'Type 2 AC'], defaultBattery: 21.2 },
+        { id: 'ather', label: 'Ather 450X (Ather / 15A)', shortLabel: 'Ather 450X', connectors: ['Ather / 2W Fast', '15A 3-Pin'], defaultBattery: 3.7 },
+        { id: 'ola2w', label: 'Ola S1 / TVS iQube / 2W (15A 3-Pin)', shortLabel: 'Ola S1 / iQube 2W', connectors: ['15A 3-Pin'], defaultBattery: 3.7 }
+      ];
+
+      const AREA_GROUPS = [
+        'All Areas',
+        'Pari Chowk',
+        'KP-1',
+        'KP-2',
+        'KP-3',
+        'Alpha I & II',
+        'Beta II',
+        'Gamma II',
+        'LG Chowk & Omega',
+        'Delta III & Surajpur'
+      ];
+
+      /* =====================================================================
+         SECTION D: APPLICATION STATE & LOCALSTORAGE HELPERS
+         ===================================================================== */
+      const STORAGE_KEYS = {
+        surveys: 'gn_ev_pilot_surveys_v1',
+        issues: 'gn_ev_pilot_issues_v1'
+      };
+
+      // In-memory fallback if storage is blocked in a restricted sandbox
+      let memoryStorage = { surveys: [], issues: [] };
+
+      function safeLoadList(key, memKey) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : [];
+        } catch (err) {
+          return memoryStorage[memKey] || [];
+        }
+      }
+
+      function safeSaveList(key, memKey, list) {
+        memoryStorage[memKey] = list;
+        try {
+          localStorage.setItem(key, JSON.stringify(list));
+        } catch (err) {
+          // Fallback silently to in-memory storage
+        }
+      }
+
+      const state = {
+        search: '',
+        startLandmarkId: 'niet',
+        vehicleId: 'all',
+        areaGroup: 'All Areas',
+        connector: 'all',
+        speed: 'all',
+        only24x7: false,
+        sortBy: 'nearest',
+        selectedStationId: null,
+        routeStationId: null,
+        compareIds: [],
+        mobileView: 'list', // 'list' | 'map'
+        // Map transform state
+        mapScale: 1,
+        mapTx: 0,
+        mapTy: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        // Survey state
+        surveyStars: 0,
+        clearConfirmArmed: false,
+        // Calculator state inside drawer
+        calcBattery: 40.5,
+        calcStartPct: 20,
+        calcTargetPct: 80
+      };
+
+      /* =====================================================================
+         SECTION E: MATHEMATICAL & HELPER UTILITIES
+         ===================================================================== */
+
+      /**
+       * Haversine distance in km multiplied by 1.25 urban road winding factor
+       * for realistic Greater Noida sector driving distances.
+       */
+      function computeUrbanDistanceKm(lat1, lng1, lat2, lng2) {
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const R = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+          Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const straightKm = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return Math.max(0.2, +(straightKm * 1.25).toFixed(1));
+      }
+
+      /**
+       * Estimates local Greater Noida drive time (approx 24–28 km/h avg urban speed + traffic buffer).
+       */
+      function estimateDriveMinutes(distanceKm) {
+        return Math.max(2, Math.round((distanceKm / 25) * 60 + 2));
+      }
+
+      function getStartLandmark() {
+        return LANDMARKS.find((l) => l.id === state.startLandmarkId) || LANDMARKS[0];
+      }
+
+      function getSelectedVehicle() {
+        return VEHICLE_PRESETS.find((v) => v.id === state.vehicleId) || VEHICLE_PRESETS[0];
+      }
+
+      function isStationCompatible(station, vehicle) {
+        if (!vehicle || vehicle.id === 'all') return true;
+        return station.connectors.some((c) => vehicle.connectors.includes(c));
+      }
+
+      function getSpeedVisuals(speedCategory) {
+        if (speedCategory === 'Fast DC') {
+          return {
+            color: '#2563EB',
+            bgClass: 'bg-blue-50 text-blue-700 border-blue-200',
+            solidClass: 'bg-blue-600 text-white',
+            label: 'Fast DC'
+          };
+        }
+        if (speedCategory === 'Medium AC') {
+          return {
+            color: '#059669',
+            bgClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            solidClass: 'bg-emerald-600 text-white',
+            label: 'Medium AC'
+          };
+        }
+        return {
+          color: '#0D9488',
+          bgClass: 'bg-teal-50 text-teal-700 border-teal-200',
+          solidClass: 'bg-teal-600 text-white',
+          label: 'Slow / 2W'
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const styles = {
+          success: 'bg-emerald-700 text-white border-emerald-600',
+          warn: 'bg-amber-600 text-white border-amber-500',
+          info: 'bg-slate-900 text-white border-slate-700'
+        };
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+
+      /**
+       * Copies text reliably using document.execCommand('copy') for sandboxed iframe compatibility.
+       */
+      function copyTextToClipboard(text, label) {
+        try {
+          const tempInput = document.createElement('textarea');
+          tempInput.value = text;
+          tempInput.style.position = 'fixed';
+          tempInput.style.opacity = '0';
+          document.body.appendChild(tempInput);
+          tempInput.focus();
+          tempInput.select();
+          document.execCommand('copy');
+          document.body.removeChild(tempInput);
+          showToast(`${label} copied to clipboard`, 'success');
+        } catch (err) {
+          showToast('Unable to copy automatically', 'warn');
+        }
+      }
+
+      /* =====================================================================
+         SECTION F: FILTERING & SORTING ENGINE
+         ===================================================================== */
+      function getEnrichedStations() {
+        const start = getStartLandmark();
+        const vehicle = getSelectedVehicle();
+        return STATIONS.map((st) => {
+          const distanceKm = computeUrbanDistanceKm(start.lat, start.lng, st.lat, st.lng);
+          const driveMins = estimateDriveMinutes(distanceKm);
+          const compatible = isStationCompatible(st, vehicle);
+          return { ...st, distanceKm, driveMins, compatible };
+        });
+      }
+
+      function getFilteredStations() {
+        const all = getEnrichedStations();
+        const q = state.search.trim().toLowerCase();
+
+        const filtered = all.filter((st) => {
+          if (state.vehicleId !== 'all' && !st.compatible) return false;
+          if (state.areaGroup !== 'All Areas' && st.areaGroup !== state.areaGroup) return false;
+          if (state.connector !== 'all' && !st.connectors.includes(state.connector)) return false;
+          if (state.speed !== 'all' && st.speedCategory !== state.speed) return false;
+          if (state.only24x7 && !st.is24x7) return false;
+          if (q) {
+            const haystack = [
+              st.name,
+              st.operator,
+              st.area,
+              st.areaGroup,
+              st.address,
+              st.connectors.join(' '),
+              st.facilities.join(' ')
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+
+        filtered.sort((a, b) => {
+          if (state.sortBy === 'power') {
+            return b.powerKw - a.powerKw || a.distanceKm - b.distanceKm;
+          }
+          if (state.sortBy === 'tariff') {
+            const ta = a.tariffInrPerKwh === null ? 999 : a.tariffInrPerKwh;
+            const tb = b.tariffInrPerKwh === null ? 999 : b.tariffInrPerKwh;
+            return ta - tb || a.distanceKm - b.distanceKm;
+          }
+          return a.distanceKm - b.distanceKm;
+        });
+
+        return filtered;
+      }
+
+      /* =====================================================================
+         SECTION G: RENDERING — AREA CHIPS & STATION LIST
+         ===================================================================== */
+      function renderAreaChips() {
+        const container = document.getElementById('areaChipStrip');
+        container.innerHTML = AREA_GROUPS.map((area) => {
+          const active = state.areaGroup === area;
+          const count = area === 'All Areas'
+            ? STATIONS.length
+            : STATIONS.filter((s) => s.areaGroup === area).length;
+          return `
+            <button
+              type="button"
+              data-area="${escapeHtml(area)}"
+              class="area-chip shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition ${
+                active
+                  ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
+              }"
+            >
+              <span>${escapeHtml(area)}</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function updateFilterUiIndicators() {
+        const hasActiveFilters =
+          state.search.trim() !== '' ||
+          state.vehicleId !== 'all' ||
+          state.areaGroup !== 'All Areas' ||
+          state.connector !== 'all' ||
+          state.speed !== 'all' ||
+          state.only24x7;
+
+        document.getElementById('btnResetFilters').classList.toggle('hidden', !hasActiveFilters);
+        document.getElementById('btnClearSearch').classList.toggle('hidden', state.search.trim() === '');
+
+        const vehicleTag = document.getElementById('activeVehicleTag');
+        const vehicle = getSelectedVehicle();
+        if (vehicle.id !== 'all') {
+          vehicleTag.textContent = `Filtered for ${vehicle.shortLabel}`;
+          vehicleTag.classList.remove('hidden');
+        } else {
+          vehicleTag.classList.add('hidden');
+        }
+
+        document.getElementById('compareCountBadge').textContent = state.compareIds.length;
+      }
+
+      function renderStationList(stations) {
+        const container = document.getElementById('stationListContainer');
+        document.getElementById('visibleCount').textContent = stations.length;
+        document.getElementById('totalCount').textContent = STATIONS.length;
+
+        const vehicle = getSelectedVehicle();
+
+        if (stations.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </div>
+              <h3 class="text-sm font-bold text-slate-800">No matching stations in Greater Noida</h3>
+              <p class="text-xs text-slate-500 max-w-xs mx-auto">Try clearing one of your filters or switching to "All EVs" to see all 18 local charging stations.</p>
+              <button id="btnEmptyReset" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                Reset All Filters
+              </button>
+            </div>
+          `;
+          const emptyBtn = document.getElementById('btnEmptyReset');
+          if (emptyBtn) emptyBtn.addEventListener('click', resetAllFilters);
+          return;
+        }
+
+        container.innerHTML = stations.map((st) => {
+          const vis = getSpeedVisuals(st.speedCategory);
+          const isSelected = state.selectedStationId === st.id;
+          const isCompared = state.compareIds.includes(st.id);
+          const isRouted = state.routeStationId === st.id;
+
+          const tariffDisplay = st.tariffInrPerKwh !== null
+            ? `<span class="font-extrabold text-slate-900">₹${st.tariffInrPerKwh}</span><span class="text-[11px] text-slate-500">/kWh*</span>`
+            : `<span class="text-xs font-bold text-amber-700">Confirm on Site</span>`;
+
+          return `
+            <article
+              data-station-card="${st.id}"
+              class="station-card group bg-white rounded-2xl border p-3.5 sm:p-4 transition cursor-pointer ${
+                isSelected
+                  ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md'
+                  : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+              }"
+            >
+              <!-- Card Top Row -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${vis.bgClass}">
+                      ${vis.label} · ${st.powerKw} kW
+                    </span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700">
+                      ${escapeHtml(st.area)}
+                    </span>
+                    ${st.is24x7 ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">24×7</span>` : ''}
+                    ${vehicle.id !== 'all' && st.compatible ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">✓ Compatible</span>` : ''}
+                  </div>
+                  <h3 class="text-sm sm:text-[15px] font-extrabold text-slate-900 group-hover:text-emerald-700 transition leading-snug">
+                    ${escapeHtml(st.name)}
+                  </h3>
+                  <p class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(st.operator)} · ${escapeHtml(st.address)}</p>
+                </div>
+
+                <!-- Distance Pill -->
+                <div class="shrink-0 text-right bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5">
+                  <div class="text-xs sm:text-sm font-extrabold text-slate-900">${st.distanceKm} km</div>
+                  <div class="text-[10px] font-semibold text-slate-500">~${st.driveMins} min</div>
+                </div>
+              </div>
+
+              <!-- Connectors & Key Specs -->
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${st.connectors.map((c) => `
+                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200/70">
+                      ${escapeHtml(c)}
+                    </span>
+                  `).join('')}
+                  <span class="text-[11px] font-medium text-slate-500 ml-0.5">${st.slots} slots</span>
+                </div>
+
+                <div class="text-right">
+                  ${tariffDisplay}
+                </div>
+              </div>
+
+              <!-- Honest Status + Quick Actions -->
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1 text-[10.5px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-lg">
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Live Status: Unconfirmed
+                </span>
+
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-action="route"
+                    data-id="${st.id}"
+                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                      isRouted
+                        ? 'bg-emerald-600 text-white shadow-sm'
+                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200'
+                    }"
+                  >
+                    ${isRouted ? 'Route Active' : 'Show Route'}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="compare"
+                    data-id="${st.id}"
+                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                      isCompared
+                        ? 'bg-blue-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }"
+                  >
+                    ${isCompared ? '✓ Compare' : '+ Compare'}
+                  </button>
+
+                  <button
+                    type="button"
+                    data-action="details"
+                    data-id="${st.id}"
+                    class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition"
+                  >
+                    Details
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      /* =====================================================================
+         SECTION H: INTERACTIVE GREATER NOIDA SVG MAP RENDERING
+         ===================================================================== */
+      function renderMapMarkers(filteredStations) {
+        const visibleIds = new Set(filteredStations.map((s) => s.id));
+        const allEnriched = getEnrichedStations();
+        const start = getStartLandmark();
+
+        // 1. Render Start Landmark Pulsing Beacon
+        const startLayer = document.getElementById('startMarkerLayer');
+        startLayer.innerHTML = `
+          <g transform="translate(${start.mapX}, ${start.mapY})" pointer-events="none">
+            <circle cx="0" cy="0" r="11" fill="#F59E0B" class="beacon-ring" />
+            <circle cx="0" cy="0" r="9" fill="#FFFFFF" stroke="#D97706" stroke-width="3" filter="url(#pinShadow)" />
+            <circle cx="0" cy="0" r="4" fill="#D97706" />
+            <g transform="translate(0, -18)">
+              <rect x="-48" y="-12" width="96" height="18" rx="9" fill="#92400E" />
+              <text x="0" y="0" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">YOU: ${escapeHtml(start.shortLabel.slice(0, 14))}</text>
+            </g>
+          </g>
+        `;
+
+        // 2. Render Station Pins
+        const pinsLayer = document.getElementById('stationPinsLayer');
+        pinsLayer.innerHTML = allEnriched.map((st) => {
+          const isVisible = visibleIds.has(st.id);
+          const isSelected = state.selectedStationId === st.id || state.routeStationId === st.id;
+          const vis = getSpeedVisuals(st.speedCategory);
+
+          // Icon glyph inside pin based on speed category
+          let innerGlyph = '';
+          if (st.speedCategory === 'Fast DC') {
+            // Lightning bolt
+            innerGlyph = `<path d="M1 -6 L-4 1 L0 1 L-1 6 L4 -1 L0 -1 Z" fill="#FFFFFF" />`;
+          } else if (st.speedCategory === 'Medium AC') {
+            // Plug icon
+            innerGlyph = `
+              <rect x="-3.5" y="-1.5" width="7" height="5" rx="1.5" fill="#FFFFFF" />
+              <line x1="-1.8" y1="-5" x2="-1.8" y2="-1.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+              <line x1="1.8" y1="-5" x2="1.8" y2="-1.5" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" />
+            `;
+          } else {
+            // Slow / 2W compact dot + bolt
+            innerGlyph = `<circle cx="0" cy="0" r="3.6" fill="none" stroke="#FFFFFF" stroke-width="1.8" /><circle cx="0" cy="0" r="1.4" fill="#FFFFFF" />`;
+          }
+
+          return `
+            <g
+              class="map-pin-group"
+              data-pin-id="${st.id}"
+              transform="translate(${st.mapX}, ${st.mapY})"
+              opacity="${isVisible ? '1' : '0.22'}"
+              style="pointer-events: ${isVisible ? 'auto' : 'none'};"
+            >
+              ${isSelected ? `<circle cx="0" cy="-12" r="18" fill="${vis.color}" class="pin-selected-ring" />` : ''}
+              <g class="pin-body" filter="url(#pinShadow)" transform="scale(${isSelected ? '1.18' : '1'})">
+                <!-- Teardrop Marker Body -->
+                <path
+                  d="M 0 0 C -8 -8 -13 -13.5 -13 -20 A 13 13 0 1 1 13 -20 C 13 -13.5 8 -8 0 0 Z"
+                  fill="${vis.color}"
+                  stroke="#FFFFFF"
+                  stroke-width="2.2"
+                />
+                <g transform="translate(0, -20)">
+                  ${innerGlyph}
+                </g>
+              </g>
+              <!-- Compact kW pill beneath selected pin -->
+              ${isSelected ? `
+                <g transform="translate(0, 14)">
+                  <rect x="-34" y="-9" width="68" height="16" rx="8" fill="#0F172A" />
+                  <text x="0" y="2" text-anchor="middle" font-size="8.5" font-weight="800" fill="#FFFFFF">${st.powerKw} kW · ${st.distanceKm}km</text>
+                </g>
+              ` : ''}
+            </g>
+          `;
+        }).join('');
+
+        // 3. Render Route Line if active
+        renderRouteOverlay();
+      }
+
+      /**
+       * Computes realistic local Greater Noida corridor waypoints between start landmark and station
+       * so the SVG route follows major junctions (Pari Chowk / LG Chowk) when crossing sectors.
+       */
+      function buildLocalRoutePoints(start, station) {
+        const pts = [[start.mapX, start.mapY]];
+        const dx = Math.abs(start.mapX - station.mapX);
+        const dy = Math.abs(start.mapY - station.mapY);
+
+        // If crossing across central Greater Noida, route naturally through Pari Chowk or LG Chowk
+        if (dx + dy > 190) {
+          const midY = (start.mapY + station.mapY) / 2;
+          if (midY < 290 && (start.mapX < 380 || station.mapX < 380)) {
+            pts.push([328, 218]); // Via LG Chowk
+          } else if (start.mapY > 300 || station.mapY > 360) {
+            pts.push([475, 452]); // Via Pari Chowk Roundabout
+          } else {
+            pts.push([Math.round((start.mapX + station.mapX) / 2), Math.round(midY - 18)]);
+          }
+        } else {
+          // Gentle elbow along road grid
+          pts.push([Math.round((start.mapX + station.mapX) / 2), start.mapY]);
+        }
+
+        pts.push([station.mapX, station.mapY]);
+        return pts;
+      }
+
+      function renderRouteOverlay() {
+        const routeLayer = document.getElementById('routeLayer');
+        const banner = document.getElementById('routeBanner');
+
+        if (!state.routeStationId) {
+          routeLayer.innerHTML = '';
+          banner.classList.add('hidden');
+          return;
+        }
+
+        const station = getEnrichedStations().find((s) => s.id === state.routeStationId);
+        if (!station) {
+          routeLayer.innerHTML = '';
+          banner.classList.add('hidden');
+          return;
+        }
+
+        const start = getStartLandmark();
+        const pts = buildLocalRoutePoints(start, station);
+        const pointsStr = pts.map((p) => `${p[0]},${p[1]}`).join(' ');
+
+        routeLayer.innerHTML = `
+          <polyline points="${pointsStr}" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.9" />
+          <polyline points="${pointsStr}" fill="none" stroke="#059669" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" class="route-animated" />
+        `;
+
+        // Update floating banner
+        document.getElementById('routeBannerTitle').textContent = `${start.shortLabel} → ${station.name}`;
+        document.getElementById('routeBannerStats').textContent = `${station.distanceKm} km · Est. ${station.driveMins} mins drive · ${station.powerLabel}`;
+        const extUrl = `https://www.google.com/maps/dir/?api=1&origin=${start.lat},${start.lng}&destination=${station.lat},${station.lng}`;
+        document.getElementById('routeExternalMapsLink').href = extUrl;
+
+        banner.classList.remove('hidden');
+      }
+
+      /* =====================================================================
+         SECTION I: MAP ZOOM, PAN & TOOLTIP CONTROLS
+         ===================================================================== */
+      function applyMapTransform() {
+        const g = document.getElementById('mapTransformGroup');
+        g.setAttribute('transform', `translate(${state.mapTx}, ${state.mapTy}) scale(${state.mapScale})`);
+        document.getElementById('zoomLevelText').textContent = `${Math.round(state.mapScale * 100)}%`;
+      }
+
+      function zoomMap(factor) {
+        const nextScale = Math.min(2.6, Math.max(0.75, +(state.mapScale * factor).toFixed(2)));
+        // Zoom around SVG center (450, 325)
+        const cx = 450;
+        const cy = 325;
+        state.mapTx = cx - ((cx - state.mapTx) * nextScale) / state.mapScale;
+        state.mapTy = cy - ((cy - state.mapTy) * nextScale) / state.mapScale;
+        state.mapScale = nextScale;
+        applyMapTransform();
+      }
+
+      function resetMapView() {
+        state.mapScale = 1;
+        state.mapTx = 0;
+        state.mapTy = 0;
+        applyMapTransform();
+      }
+
+      function showPinTooltip(stationId, clientX, clientY) {
+        const st = getEnrichedStations().find((s) => s.id === stationId);
+        if (!st) return;
+        const tooltip = document.getElementById('mapTooltip');
+        const viewport = document.getElementById('mapViewport');
+        const rect = viewport.getBoundingClientRect();
+
+        const tariffText = st.tariffInrPerKwh !== null ? `₹${st.tariffInrPerKwh}/kWh*` : 'Confirm tariff on site';
+        tooltip.innerHTML = `
+          <div class="font-bold text-white leading-snug">${escapeHtml(st.name)}</div>
+          <div class="text-[11px] text-slate-300 mt-0.5">${escapeHtml(st.area)} · ${st.distanceKm} km (~${st.driveMins}m)</div>
+          <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-700">
+            <span class="font-bold text-emerald-400">${st.powerKw} kW (${st.speedCategory})</span>
+            <span class="font-semibold text-amber-300">${tariffText}</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1">Click pin for details &amp; charge calculator</div>
+        `;
+
+        tooltip.classList.remove('hidden');
+
+        // Keep tooltip inside viewport bounds
+        const tipW = tooltip.offsetWidth || 220;
+        const tipH = tooltip.offsetHeight || 85;
+        let left = clientX - rect.left + 14;
+        let top = clientY - rect.top - tipH - 10;
+        if (left + tipW > rect.width - 10) left = clientX - rect.left - tipW - 14;
+        if (left < 10) left = 10;
+        if (top < 54) top = clientY - rect.top + 16;
+
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+      }
+
+      function hidePinTooltip() {
+        document.getElementById('mapTooltip').classList.add('hidden');
+      }
+
+      /* =====================================================================
+         SECTION J: STATION DETAIL DRAWER + CHARGE TIME & COST CALCULATOR
+         ===================================================================== */
+      function openStationDrawer(stationId) {
+        const st = getEnrichedStations().find((s) => s.id === stationId);
+        if (!st) return;
+
+        state.selectedStationId = stationId;
+        const vehicle = getSelectedVehicle();
+
+        // Set sensible battery capacity based on selected vehicle or station type
+        if (vehicle.id !== 'all') {
+          state.calcBattery = vehicle.defaultBattery;
+        } else if (st.speedCategory === 'Slow AC' && st.vehicleTypes.includes('2W') && !st.vehicleTypes.includes('4W')) {
+          state.calcBattery = 3.7;
+        } else if (st.powerKw <= 3.3) {
+          state.calcBattery = 3.7;
+        } else {
+          state.calcBattery = 40.5;
+        }
+
+        const vis = getSpeedVisuals(st.speedCategory);
+        const start = getStartLandmark();
+        const isCompared = state.compareIds.includes(st.id);
+
+        // Header Badges
+        document.getElementById('drawerBadges').innerHTML = `
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${vis.bgClass}">${vis.label} · ${st.powerKw} kW</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/70 text-slate-700">${escapeHtml(st.area)}</span>
+          ${st.is24x7 ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">24×7 Open</span>` : ''}
+          ${vehicle.id !== 'all' ? (
+            st.compatible
+              ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-600 text-white">✓ Compatible with ${escapeHtml(vehicle.shortLabel)}</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">Check Connector</span>`
+          ) : ''}
+        `;
+
+        document.getElementById('drawerStationName').textContent = st.name;
+        document.getElementById('drawerOperatorArea').textContent = `${st.operator} · ${st.distanceKm} km (~${st.driveMins} mins) from ${start.shortLabel}`;
+
+        const extMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${start.lat},${start.lng}&destination=${st.lat},${st.lng}`;
+
+        document.getElementById('drawerBody').innerHTML = `
+          <!-- Honest Availability & Source Notice -->
+          <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1">
+            <div class="font-bold flex items-center gap-1.5 text-amber-900">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              Availability: ${escapeHtml(st.availabilityStatus)}
+            </div>
+            <p class="text-[11px] text-amber-800 leading-relaxed">
+              Source: <strong>${escapeHtml(st.source)}</strong> · Last Verified: <strong>${escapeHtml(st.lastVerified)}</strong>. Please verify live bay status on site or via operator app before arrival.
+            </p>
+          </div>
+
+          <!-- Key Specifications Grid -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Rated Power</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(st.powerLabel)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Indicative Tariff</div>
+              <div class="text-sm font-extrabold ${st.tariffInrPerKwh !== null ? 'text-emerald-700' : 'text-amber-700'} mt-0.5">
+                ${st.tariffInrPerKwh !== null ? `₹${st.tariffInrPerKwh} / kWh` : 'Not Published'}
+              </div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(st.tariffNote)}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Charging Points</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${st.slots} Connectors / Slots</div>
+              <div class="text-[10px] text-slate-500">Supports: ${st.vehicleTypes.join(' & ')}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Operating Hours</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHtml(st.hours)}</div>
+            </div>
+          </div>
+
+          <!-- Address & GPS Coordinates -->
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-white space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">Full Address &amp; Coordinates</span>
+              <button id="btnCopyCoords" type="button" class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 transition">
+                Copy GPS
+              </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(st.address)}</p>
+            <p class="text-[11px] font-mono text-slate-500">Lat: ${st.lat.toFixed(4)}° N, Lng: ${st.lng.toFixed(4)}° E</p>
+          </div>
+
+          <!-- Connectors & Facilities -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 mb-1.5">Available Connectors</h4>
+              <div class="flex flex-wrap gap-1.5">
+                ${st.connectors.map((c) => `<span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200">${escapeHtml(c)}</span>`).join('')}
+              </div>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-800 mb-1.5">On-Site Facilities</h4>
+              <div class="flex flex-wrap gap-1.5">
+                ${st.facilities.map((f) => `<span class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(f)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Charging Time & Cost Estimator -->
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/80 to-slate-50 border border-emerald-200 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-slate-900">Estimate Charge Time &amp; Cost</h4>
+                <p class="text-[11px] text-slate-500">Offline calculator using this station's ${st.powerKw} kW rating &amp; indicative tariff.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-600 text-white">Interactive</span>
+            </div>
+
+            <!-- Battery Presets -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-bat-preset="3.7" class="bat-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">2W (3.7 kWh)</button>
+              <button type="button" data-bat-preset="24" class="bat-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Tiago (24 kWh)</button>
+              <button type="button" data-bat-preset="40.5" class="bat-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Nexon (40.5 kWh)</button>
+              <button type="button" data-bat-preset="50.3" class="bat-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">MG ZS (50.3 kWh)</button>
+            </div>
+
+            <!-- Sliders -->
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                  <label for="calcBatterySlider">Battery Capacity</label>
+                  <span id="calcBatteryVal" class="font-extrabold text-emerald-700">${state.calcBattery} kWh</span>
+                </div>
+                <input id="calcBatterySlider" type="range" min="2" max="80" step="0.5" value="${state.calcBattery}" class="w-full" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                    <label for="calcStartSlider">Current %</label>
+                    <span id="calcStartVal" class="font-extrabold text-slate-900">${state.calcStartPct}%</span>
+                  </div>
+                  <input id="calcStartSlider" type="range" min="0" max="90" step="5" value="${state.calcStartPct}" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                    <label for="calcTargetSlider">Target %</label>
+                    <span id="calcTargetVal" class="font-extrabold text-emerald-700">${state.calcTargetPct}%</span>
+                  </div>
+                  <input id="calcTargetSlider" type="range" min="10" max="100" step="5" value="${state.calcTargetPct}" class="w-full" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Calculation Output Cards -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div class="bg-white rounded-xl p-2.5 border border-emerald-100 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Energy</div>
+                <div id="calcEnergyOut" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">—</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-emerald-100 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Est. Time</div>
+                <div id="calcTimeOut" class="text-sm sm:text-base font-extrabold text-blue-700 mt-0.5">—</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 border border-emerald-100 text-center">
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Est. Cost</div>
+                <div id="calcCostOut" class="text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5">—</div>
+              </div>
+            </div>
+            <p id="calcFootnote" class="text-[10.5px] text-slate-500 leading-snug"></p>
+          </div>
+        `;
+
+        // Drawer Action Footer
+        document.getElementById('drawerFooter').innerHTML = `
+          <button id="btnDrawerRoute" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+            Show Route
+          </button>
+          <button id="btnDrawerCompare" type="button" class="px-3 py-2 rounded-xl ${isCompared ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100'} text-xs font-bold transition">
+            ${isCompared ? '✓ In Compare' : '+ Compare'}
+          </button>
+          <a href="${extMapsUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold text-center transition">
+            External Maps
+          </a>
+          <button id="btnDrawerReport" type="button" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+            Report Issue
+          </button>
+        `;
+
+        // Bind drawer controls
+        document.getElementById('btnCopyCoords').addEventListener('click', () => {
+          copyTextToClipboard(`${st.lat}, ${st.lng}`, 'GPS coordinates');
+        });
+        document.getElementById('btnDrawerRoute').addEventListener('click', () => {
+          activateRoute(st.id);
+          closeStationDrawer();
+          if (window.innerWidth < 1024) setMobileView('map');
+        });
+        document.getElementById('btnDrawerCompare').addEventListener('click', () => {
+          toggleCompare(st.id);
+          openStationDrawer(st.id); // Refresh button state
+        });
+        document.getElementById('btnDrawerReport').addEventListener('click', () => {
+          closeStationDrawer();
+          openFeedbackModal('report', st.id);
+        });
+
+        bindCalculatorEvents(st);
+        updateCalculatorOutput(st);
+
+        document.getElementById('stationDrawerBackdrop').classList.remove('hidden');
+        renderAll();
+      }
+
+      function closeStationDrawer() {
+        document.getElementById('stationDrawerBackdrop').classList.add('hidden');
+      }
+
+      function bindCalculatorEvents(station) {
+        const batSlider = document.getElementById('calcBatterySlider');
+        const startSlider = document.getElementById('calcStartSlider');
+        const targetSlider = document.getElementById('calcTargetSlider');
+
+        document.querySelectorAll('.bat-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.calcBattery = parseFloat(btn.dataset.batPreset);
+            batSlider.value = state.calcBattery;
+            updateCalculatorOutput(station);
+          });
+        });
+
+        batSlider.addEventListener('input', () => {
+          state.calcBattery = parseFloat(batSlider.value);
+          updateCalculatorOutput(station);
+        });
+
+        startSlider.addEventListener('input', () => {
+          state.calcStartPct = parseInt(startSlider.value, 10);
+          if (state.calcTargetPct <= state.calcStartPct) {
+            state.calcTargetPct = Math.min(100, state.calcStartPct + 10);
+            targetSlider.value = state.calcTargetPct;
+          }
+          updateCalculatorOutput(station);
+        });
+
+        targetSlider.addEventListener('input', () => {
+          state.calcTargetPct = parseInt(targetSlider.value, 10);
+          if (state.calcStartPct >= state.calcTargetPct) {
+            state.calcStartPct = Math.max(0, state.calcTargetPct - 10);
+            startSlider.value = state.calcStartPct;
+          }
+          updateCalculatorOutput(station);
+        });
+      }
+
+      function updateCalculatorOutput(station) {
+        // Highlight active battery preset button
+        document.querySelectorAll('.bat-preset-btn').forEach((btn) => {
+          const isMatch = Math.abs(parseFloat(btn.dataset.batPreset) - state.calcBattery) < 0.1;
+          btn.className = `bat-preset-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+            isMatch
+              ? 'bg-emerald-600 text-white border-emerald-600'
+              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }`;
+        });
+
+        document.getElementById('calcBatteryVal').textContent = `${state.calcBattery} kWh`;
+        document.getElementById('calcStartVal').textContent = `${state.calcStartPct}%`;
+        document.getElementById('calcTargetVal').textContent = `${state.calcTargetPct}%`;
+
+        const deltaPct = Math.max(0, state.calcTargetPct - state.calcStartPct);
+        const energyNeeded = (state.calcBattery * deltaPct) / 100;
+
+        // Account for realistic effective charging rate (~88% efficiency, and 2W battery max intake cap)
+        let effectiveKw = station.powerKw * 0.88;
+        if (state.calcBattery <= 5 && effectiveKw > 3.3) {
+          effectiveKw = 3.0; // Two-wheelers cap intake power even on higher-rated combo hubs
+        } else if (state.calcTargetPct > 80 && station.speedCategory === 'Fast DC') {
+          effectiveKw = station.powerKw * 0.72; // DC taper above 80% SoC
+        }
+
+        const totalMinutes = energyNeeded > 0 ? Math.max(3, Math.round((energyNeeded / effectiveKw) * 60)) : 0;
+        const hrs = Math.floor(totalMinutes / 60);
+        const mins = totalMinutes % 60;
+        const timeStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins} mins`;
+
+        document.getElementById('calcEnergyOut').textContent = `${energyNeeded.toFixed(1)} kWh`;
+        document.getElementById('calcTimeOut').textContent = timeStr;
+
+        const costEl = document.getElementById('calcCostOut');
+        const noteEl = document.getElementById('calcFootnote');
+
+        if (station.tariffInrPerKwh !== null) {
+          const estCost = Math.round(energyNeeded * station.tariffInrPerKwh);
+          costEl.textContent = `₹${estCost}`;
+          costEl.className = 'text-sm sm:text-base font-extrabold text-emerald-700 mt-0.5';
+          noteEl.textContent = `Estimated at ₹${station.tariffInrPerKwh}/kWh indicative tariff (~${effectiveKw.toFixed(1)} kW effective delivery, excluding GST/parking if applicable).`;
+        } else {
+          costEl.textContent = 'Confirm';
+          costEl.className = 'text-xs sm:text-sm font-extrabold text-amber-700 mt-1';
+          noteEl.textContent = 'Tariff is not published for this point. Please confirm charging charges on site before plugging in.';
+        }
+      }
+
+      /* =====================================================================
+         SECTION K: COMPARISON MODAL (UP TO 3 STATIONS)
+         ===================================================================== */
+      function toggleCompare(stationId) {
+        const idx = state.compareIds.indexOf(stationId);
+        if (idx >= 0) {
+          state.compareIds.splice(idx, 1);
+          showToast('Removed station from comparison', 'info');
+        } else {
+          if (state.compareIds.length >= 3) {
+            showToast('You can compare up to 3 stations at a time', 'warn');
+            return;
+          }
+          state.compareIds.push(stationId);
+          showToast(`Added to compare (${state.compareIds.length}/3)`, 'success');
+        }
+        renderAll();
+      }
+
+      function openCompareModal() {
+        renderCompareModalBody();
+        document.getElementById('compareModal').classList.remove('hidden');
+      }
+
+      function renderCompareModalBody() {
+        const body = document.getElementById('compareModalBody');
+        const enriched = getEnrichedStations();
+        const selected = state.compareIds
+          .map((id) => enriched.find((s) => s.id === id))
+          .filter(Boolean);
+
+        if (selected.length === 0) {
+          body.innerHTML = `
+            <div class="py-12 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto font-bold text-xl">⇄</div>
+              <h3 class="text-base font-bold text-slate-900">No stations selected for comparison</h3>
+              <p class="text-xs text-slate-500 max-w-md mx-auto">Click <strong>"+ Compare"</strong> on any 2 or 3 station cards in the Greater Noida list to compare power rating, indicative tariffs, connectors, and facilities side by side.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const maxPower = Math.max(...selected.map((s) => s.powerKw));
+        const publishedTariffs = selected.map((s) => s.tariffInrPerKwh).filter((t) => t !== null);
+        const minTariff = publishedTariffs.length > 0 ? Math.min(...publishedTariffs) : null;
+        const minDistance = Math.min(...selected.map((s) => s.distanceKm));
+
+        const rows = [
+          {
+            label: 'Area & Distance',
+            render: (s) => `
+              <div class="font-bold text-slate-900">${escapeHtml(s.area)}</div>
+              <div class="text-xs ${s.distanceKm === minDistance && selected.length > 1 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">
+                ${s.distanceKm} km (~${s.driveMins} mins) ${s.distanceKm === minDistance && selected.length > 1 ? '· Nearest' : ''}
+              </div>
+            `
+          },
+          {
+            label: 'Operator',
+            render: (s) => `<span class="font-semibold text-slate-800">${escapeHtml(s.operator)}</span>`
+          },
+          {
+            label: 'Connectors',
+            render: (s) => `<div class="flex flex-wrap gap-1">${s.connectors.map((c) => `<span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">${escapeHtml(c)}</span>`).join('')}</div>`
+          },
+          {
+            label: 'Max Power (kW)',
+            render: (s) => `
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-extrabold ${
+                s.powerKw === maxPower && selected.length > 1 ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-800'
+              }">
+                ${s.powerKw} kW ${s.powerKw === maxPower && selected.length > 1 ? '★ Fastest' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">${escapeHtml(s.powerLabel)}</div>
+            `
+          },
+          {
+            label: 'Indicative Tariff',
+            render: (s) => {
+              if (s.tariffInrPerKwh === null) {
+                return `<span class="text-xs font-bold text-amber-700">Not Published (Confirm on Site)</span>`;
+              }
+              const isBest = minTariff !== null && s.tariffInrPerKwh === minTariff && selected.length > 1;
+              return `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-extrabold ${
+                  isBest ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800'
+                }">
+                  ₹${s.tariffInrPerKwh}/kWh ${isBest ? '★ Lowest' : ''}
+                </span>
+              `;
+            }
+          },
+          {
+            label: 'Charging Slots',
+            render: (s) => `<span class="font-bold text-slate-800">${s.slots} slots</span> <span class="text-xs text-slate-500">(${s.vehicleTypes.join(' / ')})</span>`
+          },
+          {
+            label: 'Operating Hours',
+            render: (s) => `<span class="font-semibold ${s.is24x7 ? 'text-emerald-700' : 'text-slate-700'}">${escapeHtml(s.hours)}</span>`
+          },
+          {
+            label: 'Facilities',
+            render: (s) => `<div class="flex flex-wrap gap-1">${s.facilities.map((f) => `<span class="px-2 py-0.5 rounded-md text-[11px] bg-slate-50 border border-slate-200 text-slate-600">${escapeHtml(f)}</span>`).join('')}</div>`
+          },
+          {
+            label: 'Availability Status',
+            render: (s) => `<span class="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg inline-block">${escapeHtml(s.availabilityStatus)}</span>`
+          }
+        ];
+
+        body.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[600px] border-collapse text-left">
+              <thead>
+                <tr class="border-b border-slate-200">
+                  <th class="py-3 pr-4 w-40 text-xs font-bold uppercase tracking-wider text-slate-400 align-top">Attribute</th>
+                  ${selected.map((s) => `
+                    <th class="py-3 px-3 align-top">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(s.name)}</div>
+                        <button type="button" data-remove-compare="${s.id}" title="Remove from compare" class="text-slate-400 hover:text-rose-600 p-1 rounded-lg hover:bg-rose-50 transition shrink-0">✕</button>
+                      </div>
+                      <button type="button" data-compare-route="${s.id}" class="mt-2 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition">
+                        Show Route on Map
+                      </button>
+                    </th>
+                  `).join('')}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${rows.map((r) => `
+                  <tr>
+                    <td class="py-3 pr-4 font-bold text-slate-600 align-top">${r.label}</td>
+                    ${selected.map((s) => `<td class="py-3 px-3 align-top">${r.render(s)}</td>`).join('')}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        body.querySelectorAll('[data-remove-compare]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            toggleCompare(btn.dataset.removeCompare);
+            renderCompareModalBody();
+          });
+        });
+
+        body.querySelectorAll('[data-compare-route]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('compareModal').classList.add('hidden');
+            activateRoute(btn.dataset.compareRoute);
+            if (window.innerWidth < 1024) setMobileView('map');
+          });
+        });
+      }
+
+      /* =====================================================================
+         SECTION L: PILOT FEEDBACK (APPENDIX A) + CSV EXPORT
+         ===================================================================== */
+      function openFeedbackModal(initialTab = 'survey', preselectStationId = null) {
+        const modal = document.getElementById('feedbackModal');
+        modal.classList.remove('hidden');
+
+        // Populate station dropdown in Report Issue tab
+        const issueSel = document.getElementById('issueStationSelect');
+        issueSel.innerHTML = STATIONS.map((s) => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.area)})</option>`).join('');
+        if (preselectStationId) {
+          issueSel.value = preselectStationId;
+        }
+
+        switchFeedbackTab(initialTab);
+        renderSavedResponses();
+      }
+
+      function switchFeedbackTab(tabName) {
+        document.querySelectorAll('.fb-tab').forEach((btn) => {
+          const active = btn.dataset.fbTab === tabName;
+          btn.className = `fb-tab px-3 py-2 text-xs sm:text-sm transition border-b-2 inline-flex items-center gap-1.5 ${
+            active
+              ? 'font-bold border-emerald-600 text-emerald-700'
+              : 'font-semibold border-transparent text-slate-500 hover:text-slate-800'
+          }`;
+        });
+
+        document.getElementById('pilotSurveyForm').classList.toggle('hidden', tabName !== 'survey');
+        document.getElementById('reportIssueForm').classList.toggle('hidden', tabName !== 'report');
+        document.getElementById('savedResponsesPane').classList.toggle('hidden', tabName !== 'saved');
+
+        if (tabName === 'saved') {
+          state.clearConfirmArmed = false;
+          document.getElementById('btnClearSavedResponses').textContent = 'Clear All';
+          renderSavedResponses();
+        }
+      }
+
+      function updateStarRatingUI(rating) {
+        state.surveyStars = rating;
+        const labels = ['', '1 · Very Difficult', '2 · Difficult', '3 · Okay', '4 · Easy', '5 · Very Easy'];
+        document.getElementById('starRatingLabel').textContent = labels[rating] || 'Select 1–5';
+        document.querySelectorAll('.star-btn').forEach((btn) => {
+          const val = parseInt(btn.dataset.star, 10);
+          if (val <= rating) {
+            btn.className = 'star-btn w-10 h-10 rounded-xl border border-amber-400 bg-amber-50 text-lg font-bold text-amber-500 transition';
+          } else {
+            btn.className = 'star-btn w-10 h-10 rounded-xl border border-slate-200 bg-white text-lg font-bold text-slate-300 hover:border-amber-400 transition';
+          }
+        });
+      }
+
+      function renderSavedResponses() {
+        const surveys = safeLoadList(STORAGE_KEYS.surveys, 'surveys');
+        const issues = safeLoadList(STORAGE_KEYS.issues, 'issues');
+        const total = surveys.length + issues.length;
+
+        document.getElementById('savedResponseBadge').textContent = total;
+        const avg = surveys.length
+          ? (surveys.reduce((acc, s) => acc + Number(s.easeRating || 0), 0) / surveys.length).toFixed(1)
+          : '—';
+        document.getElementById('savedSummaryStats').textContent = `${surveys.length} survey responses (Avg Ease: ${avg}/5) · ${issues.length} station issue reports`;
+
+        const listEl = document.getElementById('savedResponsesList');
+        if (total === 0) {
+          listEl.innerHTML = `
+            <div class="p-8 text-center rounded-2xl border border-dashed border-slate-300 text-xs text-slate-500">
+              No pilot validation responses saved yet. Submit the Appendix A survey or report a station issue to test offline localStorage logging and CSV export.
+            </div>
+          `;
+          return;
+        }
+
+        const surveyCards = surveys.map((r) => `
+          <div class="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/40 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-emerald-900">Pilot Survey · ${escapeHtml(r.respondent || 'Anonymous EV User')}</span>
+              <span class="text-[10px] text-slate-500">${escapeHtml(r.timestamp)}</span>
+            </div>
+            <div class="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-700">
+              <span>Ease: <strong class="text-amber-600">${r.easeRating}/5 ★</strong></span>
+              <span>Understood Specs: <strong>${escapeHtml(r.understoodSpecs)}</strong></span>
+              <span>Would Use: <strong>${escapeHtml(r.wouldUse)}</strong></span>
+              ${r.evModel ? `<span>EV: <strong>${escapeHtml(r.evModel)}</strong></span>` : ''}
+            </div>
+            ${r.mostUseful ? `<div class="text-slate-600"><strong>Most useful:</strong> ${escapeHtml(r.mostUseful)}</div>` : ''}
+            ${r.missingInfo ? `<div class="text-slate-600"><strong>Missing/Unclear:</strong> ${escapeHtml(r.missingInfo)}</div>` : ''}
+            ${r.improveFirst ? `<div class="text-slate-600"><strong>Improve first:</strong> ${escapeHtml(r.improveFirst)}</div>` : ''}
+          </div>
+        `).join('');
+
+        const issueCards = issues.map((iss) => `
+          <div class="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 text-xs space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-amber-900">Data Issue · ${escapeHtml(iss.stationName)}</span>
+              <span class="text-[10px] text-slate-500">${escapeHtml(iss.timestamp)}</span>
+            </div>
+            <div class="text-[11px] font-bold text-amber-800">${escapeHtml(iss.issueType)}</div>
+            <p class="text-slate-700">${escapeHtml(iss.details)}</p>
+          </div>
+        `).join('');
+
+        listEl.innerHTML = surveyCards + issueCards;
+      }
+
+      function exportResponsesToCsv() {
+        const surveys = safeLoadList(STORAGE_KEYS.surveys, 'surveys');
+        const issues = safeLoadList(STORAGE_KEYS.issues, 'issues');
+        if (surveys.length === 0 && issues.length === 0) {
+          showToast('No saved responses to export yet', 'warn');
+          return;
+        }
+
+        const csvEscape = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [];
+        lines.push([
+          'RecordType', 'Timestamp', 'Respondent', 'EVModel',
+          'Q1_EaseRating_1to5', 'Q2_UnderstoodConnectors', 'Q3_MostUseful',
+          'Q4_MissingOrUnclear', 'Q5_WouldUseForTrip', 'Q6_ImproveFirst',
+          'IssueStation', 'IssueCategory', 'IssueDetails'
+        ].join(','));
+
+        surveys.forEach((s) => {
+          lines.push([
+            'PilotSurvey', s.timestamp, s.respondent, s.evModel,
+            s.easeRating, s.understoodSpecs, s.mostUseful,
+            s.missingInfo, s.wouldUse, s.improveFirst,
+            '', '', ''
+          ].map(csvEscape).join(','));
+        });
+
+        issues.forEach((iss) => {
+          lines.push([
+            'StationIssue', iss.timestamp, '', '',
+            '', '', '', '', '', '',
+            iss.stationName, iss.issueType, iss.details
+          ].map(csvEscape).join(','));
+        });
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'Group_G11_Greater_Noida_EV_Pilot_Feedback.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('CSV file downloaded for academic validation!', 'success');
+      }
+
+      /* =====================================================================
+         SECTION M: ACTIONS & GLOBAL RENDER ORCHESTRATION
+         ===================================================================== */
+      function activateRoute(stationId) {
+        state.routeStationId = stationId;
+        state.selectedStationId = stationId;
+        renderAll();
+        const st = STATIONS.find((s) => s.id === stationId);
+        if (st) {
+          showToast(`Local route preview shown to ${st.name}`, 'success');
+        }
+      }
+
+      function setMobileView(view) {
+        state.mobileView = view;
+        const listPanel = document.getElementById('listPanel');
+        const mapPanel = document.getElementById('mapPanel');
+        const btnList = document.getElementById('btnMobileList');
+        const btnMap = document.getElementById('btnMobileMap');
+
+        if (view === 'map') {
+          listPanel.classList.add('hidden', 'lg:flex');
+          mapPanel.classList.remove('hidden');
+          mapPanel.classList.add('flex');
+          btnMap.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+          btnList.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 transition';
+        } else {
+          listPanel.classList.remove('hidden');
+          mapPanel.classList.add('hidden', 'lg:flex');
+          mapPanel.classList.remove('flex');
+          btnList.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition';
+          btnMap.className = 'px-3 py-1 rounded-lg text-xs font-bold text-slate-600 transition';
+        }
+      }
+
+      function resetAllFilters() {
+        state.search = '';
+        state.vehicleId = 'all';
+        state.areaGroup = 'All Areas';
+        state.connector = 'all';
+        state.speed = 'all';
+        state.only24x7 = false;
+        state.sortBy = 'nearest';
+
+        document.getElementById('searchInput').value = '';
+        document.getElementById('vehicleSelect').value = 'all';
+        document.getElementById('connectorSelect').value = 'all';
+        document.getElementById('sortSelect').value = 'nearest';
+        document.getElementById('only24x7Toggle').checked = false;
+
+        document.querySelectorAll('.speed-pill').forEach((btn) => {
+          const isAll = btn.dataset.speed === 'all';
+          btn.className = `speed-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+            isAll ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+
+        renderAll();
+      }
+
+      function renderAll() {
+        const filtered = getFilteredStations();
+        renderAreaChips();
+        updateFilterUiIndicators();
+        renderStationList(filtered);
+        renderMapMarkers(filtered);
+      }
+
+      /* =====================================================================
+         SECTION N: INITIALIZATION & EVENT BINDING
+         ===================================================================== */
+      function init() {
+        // Populate Starting Landmark Dropdown
+        const startSel = document.getElementById('startLocationSelect');
+        startSel.innerHTML = LANDMARKS.map((l) => `<option value="${l.id}">${escapeHtml(l.label)}</option>`).join('');
+        startSel.value = state.startLandmarkId;
+
+        // Populate Vehicle Preset Dropdown
+        const vehicleSel = document.getElementById('vehicleSelect');
+        vehicleSel.innerHTML = VEHICLE_PRESETS.map((v) => `<option value="${v.id}">${escapeHtml(v.label)}</option>`).join('');
+        vehicleSel.value = state.vehicleId;
+
+        // Search input events
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', (e) => {
+          state.search = e.target.value;
+          renderAll();
+        });
+        document.getElementById('btnClearSearch').addEventListener('click', () => {
+          state.search = '';
+          searchInput.value = '';
+          renderAll();
+        });
+
+        // Start Landmark & Vehicle Preset events
+        startSel.addEventListener('change', (e) => {
+          state.startLandmarkId = e.target.value;
+          renderAll();
+          showToast(`Distances recalculated from ${getStartLandmark().shortLabel}`, 'info');
+        });
+        vehicleSel.addEventListener('change', (e) => {
+          state.vehicleId = e.target.value;
+          renderAll();
+        });
+
+        // Connector, Sort & 24x7 filters
+        document.getElementById('connectorSelect').addEventListener('change', (e) => {
+          state.connector = e.target.value;
+          renderAll();
+        });
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderAll();
+        });
+        document.getElementById('only24x7Toggle').addEventListener('change', (e) => {
+          state.only24x7 = e.target.checked;
+          renderAll();
+        });
+        document.getElementById('btnResetFilters').addEventListener('click', resetAllFilters);
+
+        // Speed pills
+        document.getElementById('speedPills').addEventListener('click', (e) => {
+          const btn = e.target.closest('.speed-pill');
+          if (!btn) return;
+          state.speed = btn.dataset.speed;
+          document.querySelectorAll('.speed-pill').forEach((b) => {
+            const active = b.dataset.speed === state.speed;
+            b.className = `speed-pill px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+              active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+            }`;
+          });
+          renderAll();
+        });
+
+        // Area chips (event delegation)
+        document.getElementById('areaChipStrip').addEventListener('click', (e) => {
+          const chip = e.target.closest('.area-chip');
+          if (!chip) return;
+          state.areaGroup = chip.dataset.area;
+          renderAll();
+        });
+
+        // Mobile view switcher
+        document.getElementById('btnMobileList').addEventListener('click', () => setMobileView('list'));
+        document.getElementById('btnMobileMap').addEventListener('click', () => setMobileView('map'));
+
+        // Station List Click Delegation
+        document.getElementById('stationListContainer').addEventListener('click', (e) => {
+          const actionBtn = e.target.closest('[data-action]');
+          if (actionBtn) {
+            e.stopPropagation();
+            const id = actionBtn.dataset.id;
+            const action = actionBtn.dataset.action;
+            if (action === 'route') {
+              activateRoute(id);
+              if (window.innerWidth < 1024) setMobileView('map');
+            } else if (action === 'compare') {
+              toggleCompare(id);
+            } else if (action === 'details') {
+              openStationDrawer(id);
+            }
+            return;
+          }
+
+          const card = e.target.closest('[data-station-card]');
+          if (card) {
+            openStationDrawer(card.dataset.stationCard);
+          }
+        });
+
+        // Map Pin Hover & Click Delegation
+        const pinsLayer = document.getElementById('stationPinsLayer');
+        pinsLayer.addEventListener('pointerover', (e) => {
+          const pin = e.target.closest('[data-pin-id]');
+          if (pin) showPinTooltip(pin.dataset.pinId, e.clientX, e.clientY);
+        });
+        pinsLayer.addEventListener('pointermove', (e) => {
+          const pin = e.target.closest('[data-pin-id]');
+          if (pin) showPinTooltip(pin.dataset.pinId, e.clientX, e.clientY);
+        });
+        pinsLayer.addEventListener('pointerout', (e) => {
+          const pin = e.target.closest('[data-pin-id]');
+          if (pin) hidePinTooltip();
+        });
+        pinsLayer.addEventListener('click', (e) => {
+          const pin = e.target.closest('[data-pin-id]');
+          if (!pin) return;
+          e.stopPropagation();
+          hidePinTooltip();
+          const stationId = pin.dataset.pinId;
+          state.selectedStationId = stationId;
+          openStationDrawer(stationId);
+          // Smoothly scroll corresponding card into view on desktop
+          const card = document.querySelector(`[data-station-card="${stationId}"]`);
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        // Map Zoom & Pan Controls
+        document.getElementById('btnZoomIn').addEventListener('click', () => zoomMap(1.22));
+        document.getElementById('btnZoomOut').addEventListener('click', () => zoomMap(0.82));
+        document.getElementById('btnZoomReset').addEventListener('click', resetMapView);
+
+        const svgEl = document.getElementById('gnMapSvg');
+        svgEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          zoomMap(e.deltaY < 0 ? 1.12 : 0.9);
+        }, { passive: false });
+
+        svgEl.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('[data-pin-id]')) return;
+          state.isDragging = true;
+          state.dragStartX = e.clientX;
+          state.dragStartY = e.clientY;
+          svgEl.setPointerCapture(e.pointerId);
+        });
+        svgEl.addEventListener('pointermove', (e) => {
+          if (!state.isDragging) return;
+          const rect = svgEl.getBoundingClientRect();
+          const scaleX = 900 / rect.width;
+          const scaleY = 650 / rect.height;
+          state.mapTx += (e.clientX - state.dragStartX) * scaleX;
+          state.mapTy += (e.clientY - state.dragStartY) * scaleY;
+          state.dragStartX = e.clientX;
+          state.dragStartY = e.clientY;
+          applyMapTransform();
+        });
+        const stopDrag = () => { state.isDragging = false; };
+        svgEl.addEventListener('pointerup', stopDrag);
+        svgEl.addEventListener('pointercancel', stopDrag);
+
+        // Route Banner Controls
+        document.getElementById('btnClearRoute').addEventListener('click', () => {
+          state.routeStationId = null;
+          renderAll();
+        });
+        document.getElementById('btnRouteOpenDetails').addEventListener('click', () => {
+          if (state.routeStationId) openStationDrawer(state.routeStationId);
+        });
+
+        // Drawer Close Controls
+        document.getElementById('btnCloseDrawer').addEventListener('click', closeStationDrawer);
+        document.getElementById('stationDrawerBackdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'stationDrawerBackdrop') closeStationDrawer();
+        });
+
+        // Header Modal Buttons
+        document.getElementById('btnOpenGuide').addEventListener('click', () => {
+          document.getElementById('guideModal').classList.remove('hidden');
+        });
+        document.getElementById('btnOpenCompare').addEventListener('click', openCompareModal);
+        document.getElementById('btnOpenFeedback').addEventListener('click', () => openFeedbackModal('survey'));
+        document.getElementById('btnOpenProjectInfo').addEventListener('click', () => {
+          document.getElementById('projectInfoModal').classList.remove('hidden');
+        });
+
+        document.getElementById('btnClearCompareAll').addEventListener('click', () => {
+          state.compareIds = [];
+          renderCompareModalBody();
+          renderAll();
+        });
+
+        // Universal Modal Close Buttons & Backdrop Click
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById(btn.dataset.closeModal).classList.add('hidden');
+          });
+        });
+        ['compareModal', 'guideModal', 'feedbackModal', 'projectInfoModal'].forEach((id) => {
+          const modal = document.getElementById(id);
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.add('hidden');
+          });
+        });
+
+        // Escape key closes open drawer / modals
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          closeStationDrawer();
+          ['compareModal', 'guideModal', 'feedbackModal', 'projectInfoModal'].forEach((id) => {
+            document.getElementById(id).classList.add('hidden');
+          });
+        });
+
+        // Feedback Modal Tabs & Star Rating
+        document.querySelectorAll('.fb-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchFeedbackTab(btn.dataset.fbTab));
+        });
+        document.querySelectorAll('.star-btn').forEach((btn) => {
+          btn.addEventListener('click', () => updateStarRatingUI(parseInt(btn.dataset.star, 10)));
+        });
+
+        // Submit Pilot Survey (Appendix A)
+        document.getElementById('pilotSurveyForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (state.surveyStars === 0) {
+            showToast('Please select a 1–5 star rating for Question 1', 'warn');
+            return;
+          }
+          const understoodEl = document.querySelector('input[name="fbUnderstand"]:checked');
+          const wouldUseEl = document.querySelector('input[name="fbWouldUse"]:checked');
+
+          const entry = {
+            id: Date.now(),
+            timestamp: new Date().toLocaleString('en-IN'),
+            respondent: document.getElementById('fbRespondent').value.trim(),
+            evModel: document.getElementById('fbEvModel').value.trim(),
+            easeRating: state.surveyStars,
+            understoodSpecs: understoodEl ? understoodEl.value : '',
+            mostUseful: document.getElementById('fbMostUseful').value.trim(),
+            missingInfo: document.getElementById('fbMissing').value.trim(),
+            wouldUse: wouldUseEl ? wouldUseEl.value : '',
+            improveFirst: document.getElementById('fbImproveFirst').value.trim()
+          };
+
+          const existing = safeLoadList(STORAGE_KEYS.surveys, 'surveys');
+          existing.unshift(entry);
+          safeSaveList(STORAGE_KEYS.surveys, 'surveys', existing);
+
+          e.target.reset();
+          updateStarRatingUI(0);
+          showToast('Pilot feedback saved locally!', 'success');
+          switchFeedbackTab('saved');
+        });
+
+        // Submit Station Issue Report
+        document.getElementById('reportIssueForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const stId = document.getElementById('issueStationSelect').value;
+          const st = STATIONS.find((s) => s.id === stId);
+          const entry = {
+            id: Date.now(),
+            timestamp: new Date().toLocaleString('en-IN'),
+            stationId: stId,
+            stationName: st ? st.name : stId,
+            issueType: document.getElementById('issueTypeSelect').value,
+            details: document.getElementById('issueDetails').value.trim()
+          };
+
+          const existing = safeLoadList(STORAGE_KEYS.issues, 'issues');
+          existing.unshift(entry);
+          safeSaveList(STORAGE_KEYS.issues, 'issues', existing);
+
+          e.target.reset();
+          showToast('Station data issue logged locally!', 'success');
+          switchFeedbackTab('saved');
+        });
+
+        // CSV Export & Two-Step Inline Clear (No confirm())
+        document.getElementById('btnDownloadCsv').addEventListener('click', exportResponsesToCsv);
+        document.getElementById('btnClearSavedResponses').addEventListener('click', (e) => {
+          if (!state.clearConfirmArmed) {
+            state.clearConfirmArmed = true;
+            e.target.textContent = 'Click Again to Confirm';
+            showToast('Click "Click Again to Confirm" to erase local demo logs', 'warn');
+            return;
+          }
+          safeSaveList(STORAGE_KEYS.surveys, 'surveys', []);
+          safeSaveList(STORAGE_KEYS.issues, 'issues', []);
+          state.clearConfirmArmed = false;
+          e.target.textContent = 'Clear All';
+          renderSavedResponses();
+          showToast('Saved pilot logs cleared', 'info');
+        });
+
+        // Initial Render
+        renderSavedResponses();
+        renderAll();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
